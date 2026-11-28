@@ -144,6 +144,35 @@ func pairDelta(previous, target map[model.Pair]struct{}, full bool) ([][2]int, [
 	return deletes, inserts
 }
 
+// waitPreciseGap uses a monotonic deadline to avoid timer granularity for short
+// guards. Longer guards sleep first, bounding the normal busy-wait tail to 1.5ms.
+func waitPreciseGap(ctx context.Context, gapUS uint64) error {
+	if gapUS == 0 {
+		return nil
+	}
+	deadline := time.Now().Add(time.Duration(gapUS) * time.Microsecond)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if gapUS > 2000 {
+		timer := time.NewTimer(time.Duration(gapUS-1500) * time.Microsecond)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !time.Now().Before(deadline) {
+			return nil
+		}
+	}
+}
+
 func (d *Direct) write(ctx context.Context, previous, target map[model.Pair]struct{}, strategy, transport string, gap uint64, timing *Timing) error {
 	started := time.Now()
 	deletes, inserts := pairDelta(previous, target, strategy == "FULL")
@@ -185,12 +214,8 @@ func (d *Direct) write(ctx context.Context, previous, target map[model.Pair]stru
 	}
 	if gap > 0 {
 		start := time.Now()
-		timer := time.NewTimer(time.Duration(gap) * time.Microsecond)
-		defer timer.Stop()
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-timer.C:
+		if err := waitPreciseGap(ctx, gap); err != nil {
+			return err
 		}
 		timing.ActualGapUS = uint64(time.Since(start).Microseconds())
 		timing.ProgrammingTotalUS += timing.ActualGapUS
