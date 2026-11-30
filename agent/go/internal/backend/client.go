@@ -25,6 +25,11 @@ type Capabilities struct {
 }
 
 type Timing struct {
+	RequestedGapNS         uint64
+	ActualGapNS            uint64
+	DeleteCommitNS         uint64
+	InstallCommitNS        uint64
+	ProgrammingTotalNS     uint64
 	Strategy               string
 	Transport              string
 	PlanningUS             uint64
@@ -188,12 +193,25 @@ func (c *Client) Apply(
 	transport string,
 	delayUS uint64,
 ) (Timing, error) {
+	return c.ApplyNS(ctx, previous, target, strategy, transport, delayUS, 0)
+}
+
+func (c *Client) ApplyNS(ctx context.Context, previous, target map[model.Pair]struct{}, strategy, transport string, delayUS, guardNS uint64) (Timing, error) {
+	gap, err := ResolveGap(delayUS, guardNS)
+	if err != nil {
+		return Timing{}, err
+	}
+	// Older workers ignore the additive field. Round the legacy guard up so
+	// they still wait at least the requested minimum (at microsecond precision).
+	delayUS = (gap + 999) / 1000
+
 	request := &backendv1.ApplyTransitionRequest{
 		ExpectedEntries:    pairsToProto(previous),
 		TargetEntries:      pairsToProto(target),
 		Strategy:           strategy,
 		Transport:          transport,
 		DelayUs:            delayUS,
+		GuardDelayNs:       guardNS,
 		ExpectedGeneration: c.DeviceState().Generation,
 	}
 	requestContext, cancel := context.WithTimeout(ctx, c.timeout)
@@ -206,6 +224,8 @@ func (c *Client) Apply(
 		return Timing{DeviceWorkerRPCUS: rpcUS}, fmt.Errorf("device worker apply: %w", err)
 	}
 	timing := timingFromProto(response.GetTiming())
+	timing.RequestedGapNS = gap
+	timing.RequestedGapUS = gap / 1000
 	c.captureState(response)
 	timing.DeviceWorkerRPCUS = rpcUS
 	if response.GetSuccess() {
@@ -243,9 +263,19 @@ func (c *Client) Recover(
 	transport string,
 	delayUS uint64,
 ) (Timing, error) {
+	return c.RecoverNS(ctx, desired, strategy, transport, delayUS, 0)
+}
+
+func (c *Client) RecoverNS(ctx context.Context, desired map[model.Pair]struct{}, strategy, transport string, delayUS, guardNS uint64) (Timing, error) {
+	gap, err := ResolveGap(delayUS, guardNS)
+	if err != nil {
+		return Timing{}, err
+	}
+	delayUS = (gap + 999) / 1000
+
 	request := &backendv1.RecoverRequest{
 		DesiredEntries: pairsToProto(desired), Strategy: strategy,
-		Transport: transport, DelayUs: delayUS,
+		Transport: transport, DelayUs: delayUS, GuardDelayNs: guardNS,
 	}
 	requestContext, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
@@ -258,6 +288,8 @@ func (c *Client) Recover(
 	}
 	c.captureState(response)
 	timing := timingFromProto(response.GetTiming())
+	timing.RequestedGapNS = gap
+	timing.RequestedGapUS = gap / 1000
 	timing.DeviceWorkerRPCUS = rpcUS
 	if response.GetSuccess() {
 		return timing, nil
@@ -300,7 +332,12 @@ func timingFromProto(value *backendv1.OperationTiming) Timing {
 	if value == nil {
 		return Timing{}
 	}
-	return Timing{
+	result := Timing{
+		RequestedGapNS:         value.GetRequestedGapNs(),
+		ActualGapNS:            value.GetActualGapNs(),
+		DeleteCommitNS:         value.GetDeleteCommitNs(),
+		InstallCommitNS:        value.GetInstallCommitNs(),
+		ProgrammingTotalNS:     value.GetProgrammingTotalNs(),
 		Strategy:               value.GetStrategy(),
 		Transport:              value.GetTransport(),
 		PlanningUS:             value.GetPlanningUs(),
@@ -323,4 +360,24 @@ func timingFromProto(value *backendv1.OperationTiming) Timing {
 		WriteVerification:      value.GetWriteVerification(),
 		ReadbackSource:         value.GetReadbackSource(),
 	}
+	// Older workers report only microseconds; preserve their measurements with
+	// the precision they actually supplied, rather than reporting absent zeros.
+	if result.ActualGapNS == 0 {
+		result.ActualGapNS = result.ActualGapUS * 1000
+	}
+	if result.DeleteCommitNS == 0 {
+		result.DeleteCommitNS = result.DeleteCommitUS * 1000
+	}
+	if result.InstallCommitNS == 0 {
+		result.InstallCommitNS = result.InstallCommitUS * 1000
+	}
+	if result.ProgrammingTotalNS == 0 {
+		result.ProgrammingTotalNS = result.ProgrammingTotalUS * 1000
+	}
+	result.ActualGapUS = result.ActualGapNS / 1000
+	result.DeleteCommitUS = result.DeleteCommitNS / 1000
+	result.InstallCommitUS = result.InstallCommitNS / 1000
+	result.ProgrammingTotalUS = result.ProgrammingTotalNS / 1000
+	return result
+
 }

@@ -18,10 +18,12 @@ import (
 	"github.com/reconfig-net-sim/ocs-go-agent/internal/config"
 	"github.com/reconfig-net-sim/ocs-go-agent/internal/observe"
 	"github.com/reconfig-net-sim/ocs-go-agent/internal/server"
+	"github.com/reconfig-net-sim/ocs-go-agent/internal/timing"
 	"google.golang.org/grpc"
 )
 
 type runtimeOptions struct {
+	timingMode    string
 	writeBuffer   int
 	workers       uint
 	procs         int
@@ -33,6 +35,7 @@ func main() {
 	configPath := flag.String("config", "", "path to Agent JSON configuration")
 	diagnostic := flag.Bool("diagnostic", false, "enable opt-in northbound gRPC stage diagnostics")
 	var tuning runtimeOptions
+	flag.StringVar(&tuning.timingMode, "timing-mode", "monotonic", "guard clock: monotonic or tsc (calibrated opt-in)")
 	flag.IntVar(&tuning.writeBuffer, "grpc-write-buffer-bytes", -1, "server write buffer; -1 preserves gRPC default")
 	flag.UintVar(&tuning.workers, "grpc-stream-workers", 0, "experimental gRPC worker pool; 0 preserves default")
 	flag.IntVar(&tuning.procs, "gomaxprocs", 0, "experimental runtime parallelism; 0 preserves default")
@@ -40,6 +43,9 @@ func main() {
 	flag.DurationVar(&tuning.traceDuration, "trace-duration", 10*time.Second, "runtime capture duration, maximum 30s")
 	checkConfig := flag.Bool("check-config", false, "validate configuration without connecting to a device")
 	flag.Parse()
+	if tuning.timingMode != "monotonic" && tuning.timingMode != "tsc" {
+		log.Fatal("--timing-mode must be monotonic or tsc")
+	}
 	if tuning.writeBuffer < -1 || tuning.workers > 1024 || tuning.procs < 0 || tuning.procs > 128 {
 		log.Fatal("invalid experimental runtime option")
 	}
@@ -79,7 +85,7 @@ func run(configPath string, diagnostic bool, tuning runtimeOptions) error {
 	var deviceBackend backend.Device
 	if b := loaded.DirectBFRT; b != nil {
 		deviceBackend, err = backend.NewDirect(ctx, backend.DirectOptions{
-			LockFile: b.OwnershipLockFile, Consistency: loaded.Device.ConsistencyMode, TwoPhase: b.TwoPhase,
+			TimingMode: timing.Mode(tuning.timingMode), LockFile: b.OwnershipLockFile, Consistency: loaded.Device.ConsistencyMode, TwoPhase: b.TwoPhase,
 			BFRT: bfrtclient.Config{Target: b.Target, ClientID: b.ClientID, DeviceID: b.DeviceID, PipeID: b.PipeID, P4Name: b.P4Name, TableName: b.TableName, ActionName: b.ActionName, IngressField: b.IngressField, EgressField: b.EgressField, LogicalToDevice: b.PortMap, Timeout: time.Duration(b.TimeoutSeconds * float64(time.Second))},
 		})
 	} else {

@@ -88,6 +88,11 @@ message OperationTiming {
   uint64 southbound_queue_wait_us = 24;
   string write_verification = 25;
   string readback_source = 26;
+  uint64 requested_gap_ns = 27;
+  uint64 actual_gap_ns = 28;
+  uint64 delete_commit_ns = 29;
+  uint64 install_commit_ns = 30;
+  uint64 programming_total_ns = 31;
 }
 
 message DeviceState {
@@ -135,6 +140,8 @@ message ApplyBatchRequest {
   uint64 delay_us = 5;
   bool has_expected_revision = 6;
   uint64 expected_revision = 7;
+  // Positive values override delay_us; maximum 1,000,000,000 ns.
+  uint64 guard_delay_ns = 8;
 }
 
 message SetModeRequest {
@@ -143,6 +150,8 @@ message SetModeRequest {
   Transport transport = 3;
   bool has_expected_revision = 4;
   uint64 expected_revision = 5;
+  // Positive values override delay_us; maximum 1,000,000,000 ns.
+  uint64 guard_delay_ns = 6;
 }
 
 message OperationReply {
