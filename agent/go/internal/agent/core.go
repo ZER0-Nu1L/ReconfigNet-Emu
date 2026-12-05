@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/reconfig-net-sim/ocs-go-agent/internal/apierr"
@@ -151,6 +152,7 @@ type Agent struct {
 	commit chan struct{}
 	mu     sync.RWMutex
 	state  runtimeState
+	read   atomic.Pointer[readSnapshot]
 }
 
 type runtimeState struct {
@@ -231,6 +233,7 @@ func New(
 		agent.state.status = "ready"
 		agent.state.lastTiming = &timing
 	}
+	agent.publishReadSnapshotLocked()
 	go agent.reconcileLoop(ctx)
 	return agent, nil
 }
@@ -239,10 +242,12 @@ func (a *Agent) Inventory() model.Inventory {
 	return a.inventory
 }
 
-func (a *Agent) Snapshot() Snapshot {
-	a.mu.RLock()
-	defer a.mu.RUnlock()
-	return a.snapshotLocked()
+func (a *Agent) Snapshot() Snapshot { return cloneSnapshot(a.read.Load().runtime) }
+
+// unlockState publishes under the write lock to preserve revision ordering.
+func (a *Agent) unlockState() {
+	a.publishReadSnapshotLocked()
+	a.mu.Unlock()
 }
 
 func (a *Agent) snapshotLocked() Snapshot {
@@ -318,9 +323,7 @@ func (a *Agent) controlStateLocked() ControlState {
 }
 
 func (a *Agent) ControlState() ControlState {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.controlStateLocked()
+	return unexpiredControlState(a.read.Load().runtime.ControlState)
 }
 
 func (a *Agent) leaseDurationFor(requested uint32) time.Duration {
@@ -343,8 +346,14 @@ func (a *Agent) leaseReplyLocked() ControlLease {
 }
 
 func (a *Agent) AcquireControl(clientID string, requested uint32) (ControlLease, error) {
+	// Serialize lease grant with reconcile admission. A reconcile already in flight
+	// finishes before the lease is granted; none can start during the lease.
+	if err := a.acquire(context.Background()); err != nil {
+		return ControlLease{}, err
+	}
+	defer a.release()
 	a.mu.Lock()
-	defer a.mu.Unlock()
+	defer a.unlockState()
 	a.expireLeaseLocked(time.Now())
 	if a.state.leaseToken != "" {
 		return ControlLease{}, apierr.New(codes.ResourceExhausted,
@@ -377,7 +386,7 @@ func (a *Agent) requireLeaseLocked(token string) error {
 
 func (a *Agent) RenewControl(token string, requested uint32) (ControlLease, error) {
 	a.mu.Lock()
-	defer a.mu.Unlock()
+	defer a.unlockState()
 	if err := a.requireLeaseLocked(token); err != nil {
 		return ControlLease{}, err
 	}
@@ -387,7 +396,7 @@ func (a *Agent) RenewControl(token string, requested uint32) (ControlLease, erro
 
 func (a *Agent) ReleaseControl(token string) (ControlState, error) {
 	a.mu.Lock()
-	defer a.mu.Unlock()
+	defer a.unlockState()
 	if err := a.requireLeaseLocked(token); err != nil {
 		return ControlState{}, err
 	}
@@ -398,21 +407,7 @@ func (a *Agent) ReleaseControl(token string) (ControlState, error) {
 }
 
 func (a *Agent) Permutation() ([]uint32, error) {
-	a.mu.RLock()
-	defer a.mu.RUnlock()
-	if a.state.mode != "ocs" {
-		return nil, apierr.New(
-			codes.FailedPrecondition,
-			"permutation is unavailable while debug mode is active", nil)
-	}
-	permutation, err := a.state.connections.Permutation()
-	if err != nil {
-		return nil, apierr.New(codes.FailedPrecondition, err.Error(), map[string]any{
-			"connected_ports": len(a.state.connections.Connections()) * 2,
-			"total_ports":     a.inventory.Len(),
-		})
-	}
-	return permutation, nil
+	return a.read.Load().permutationCopy(a.inventory.Len())
 }
 
 func (a *Agent) Connections() model.ConnectionSet {
@@ -584,13 +579,13 @@ func (a *Agent) applyConnectionsAcquired(
 	requestID := a.state.requestID
 	preconditionStarted := time.Now()
 	if err := a.requireLeaseLocked(leaseToken); err != nil {
-		a.mu.Unlock()
+		a.unlockState()
 		apiError := apierr.As(err)
 		apiError.RequestID = requestID
 		return Result{}, apiError
 	}
 	if expectedRevision == nil {
-		a.mu.Unlock()
+		a.unlockState()
 		err := apierr.New(codes.FailedPrecondition,
 			"expected_revision is required for write operations", nil)
 		err.RequestID = requestID
@@ -598,7 +593,7 @@ func (a *Agent) applyConnectionsAcquired(
 	}
 	if *expectedRevision != a.state.revision {
 		currentRevision := a.state.revision
-		a.mu.Unlock()
+		a.unlockState()
 		err := apierr.New(codes.Aborted, fmt.Sprintf(
 			"expected revision %d but current revision is %d",
 			*expectedRevision, currentRevision), map[string]any{
@@ -610,14 +605,14 @@ func (a *Agent) applyConnectionsAcquired(
 	}
 	deviceState := a.backend.DeviceState()
 	if a.startupRecoveryRequired {
-		a.mu.Unlock()
+		a.unlockState()
 		err := apierr.New(codes.FailedPrecondition,
 			"startup device mismatch requires RecoverDeviceState", nil)
 		err.RequestID = requestID
 		return Result{}, err
 	}
 	if deviceState.CacheStatus != "READY" {
-		a.mu.Unlock()
+		a.unlockState()
 		err := apierr.New(codes.FailedPrecondition,
 			fmt.Sprintf("device cache is %s; recover device state first", deviceState.CacheStatus),
 			map[string]any{"cache_status": deviceState.CacheStatus,
@@ -627,7 +622,7 @@ func (a *Agent) applyConnectionsAcquired(
 	}
 	leaseRevisionCheckUS := uint64(time.Since(preconditionStarted).Microseconds())
 	if !modeChange && a.state.mode != "ocs" {
-		a.mu.Unlock()
+		a.unlockState()
 		err := apierr.New(
 			codes.FailedPrecondition,
 			"connections cannot be changed while debug mode is active", nil)
@@ -651,7 +646,7 @@ func (a *Agent) applyConnectionsAcquired(
 		}
 		timing.ServerTotalUS = uint64(time.Since(started).Microseconds()) + queueWaitUS + validationUS
 		result := a.resultLocked(requestID, received, "unchanged", timing)
-		a.mu.Unlock()
+		a.unlockState()
 		return result, nil
 	}
 	previousPairs := maps.Clone(a.currentPairsLocked())
@@ -660,7 +655,7 @@ func (a *Agent) applyConnectionsAcquired(
 		targetPairs = model.AllToAllPairs(a.inventory)
 	}
 	a.state.status = "updating"
-	a.mu.Unlock()
+	a.unlockState()
 
 	region := trace.StartRegion(ctx, "BFRT.Apply")
 	backendTiming, backendErr := a.backend.Apply(
@@ -673,7 +668,7 @@ func (a *Agent) applyConnectionsAcquired(
 	timing.ServerTotalUS = uint64(time.Since(started).Microseconds()) + queueWaitUS + validationUS
 
 	a.mu.Lock()
-	defer a.mu.Unlock()
+	defer a.unlockState()
 	if backendErr != nil {
 		return Result{}, a.backendErrorLocked(requestID, timing, backendErr)
 	}
@@ -737,12 +732,16 @@ func (a *Agent) reconcileLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			_, _ = a.ReconcileDeviceState(ctx)
+			_, _ = a.reconcileDeviceState(ctx, true)
 		}
 	}
 }
 
 func (a *Agent) ReconcileDeviceState(ctx context.Context) (DeviceState, error) {
+	return a.reconcileDeviceState(ctx, false)
+}
+
+func (a *Agent) reconcileDeviceState(ctx context.Context, deferForLease bool) (DeviceState, error) {
 	ctx, task := trace.NewTask(ctx, "Core.Reconcile")
 	defer task.End()
 	if err := a.acquire(ctx); err != nil {
@@ -751,12 +750,18 @@ func (a *Agent) ReconcileDeviceState(ctx context.Context) (DeviceState, error) {
 	defer a.release()
 	region := trace.StartRegion(ctx, "reconcile.hold")
 	defer region.End()
-	a.mu.RLock()
+	a.mu.Lock()
+	a.expireLeaseLocked(time.Now())
+	if deferForLease && a.state.leaseToken != "" {
+		state := a.deviceStateLocked()
+		a.unlockState()
+		return state, nil
+	}
 	desired := maps.Clone(a.currentPairsLocked())
-	a.mu.RUnlock()
+	a.unlockState()
 	state, observed, err := a.backend.Reconcile(ctx, desired)
 	a.mu.Lock()
-	defer a.mu.Unlock()
+	defer a.unlockState()
 	if err != nil {
 		a.state.status = "error"
 		a.state.lastError = err.Error()
@@ -789,13 +794,13 @@ func (a *Agent) RecoverDeviceState(
 	a.state.requestID++
 	requestID := a.state.requestID
 	if err := a.requireLeaseLocked(leaseToken); err != nil {
-		a.mu.Unlock()
+		a.unlockState()
 		apiError := apierr.As(err)
 		apiError.RequestID = requestID
 		return Result{}, apiError
 	}
 	if expectedRevision == nil {
-		a.mu.Unlock()
+		a.unlockState()
 		err := apierr.New(codes.FailedPrecondition,
 			"expected_revision is required for RecoverDeviceState", nil)
 		err.RequestID = requestID
@@ -803,7 +808,7 @@ func (a *Agent) RecoverDeviceState(
 	}
 	if *expectedRevision != a.state.revision {
 		current := a.state.revision
-		a.mu.Unlock()
+		a.unlockState()
 		err := apierr.New(codes.Aborted,
 			fmt.Sprintf("expected revision %d but current revision is %d", *expectedRevision, current),
 			map[string]any{"expected_revision": *expectedRevision, "current_revision": current})
@@ -812,14 +817,14 @@ func (a *Agent) RecoverDeviceState(
 	}
 	desired := maps.Clone(a.currentPairsLocked())
 	a.state.status = "updating"
-	a.mu.Unlock()
+	a.unlockState()
 	backendTiming, backendErr := a.backend.Recover(
 		ctx, desired, "FULL", "SEQUENTIAL", 0)
 	timing := timingFromBackend(backendTiming)
 	timing.QueueWaitUS = queueWaitUS
 	timing.ServerTotalUS = uint64(time.Since(started).Microseconds()) + queueWaitUS
 	a.mu.Lock()
-	defer a.mu.Unlock()
+	defer a.unlockState()
 	if backendErr != nil {
 		return Result{}, a.backendErrorLocked(requestID, timing, backendErr)
 	}

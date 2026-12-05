@@ -110,12 +110,12 @@ func (s *operationsServer) GetPermutation(
 	context.Context,
 	*ocsv1.Empty,
 ) (*ocsv1.GetPermutationResponse, error) {
-	permutation, err := s.agent.Permutation()
+	permutation, snapshot, err := s.agent.PermutationSnapshot()
 	if err != nil {
 		return nil, apierr.GRPC(err)
 	}
 	return &ocsv1.GetPermutationResponse{
-		State:       runtimeProto(s.agent.Snapshot()),
+		State:       runtimeProto(snapshot),
 		Permutation: &ocsv1.Permutation{Pi: permutation},
 	}, nil
 }

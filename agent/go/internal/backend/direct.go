@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/reconfig-net-sim/ocs-go-agent/internal/bfrtclient"
@@ -43,6 +44,7 @@ type Direct struct {
 	twoPhase    bool
 	entries     map[model.Pair]struct{}
 	state       DeviceState
+	published   atomic.Pointer[DeviceState]
 	lock        *os.File
 	closed      bool
 }
@@ -71,7 +73,7 @@ func NewDirect(ctx context.Context, options DirectOptions) (*Direct, error) {
 
 func (d *Direct) Close() error {
 	d.mu.Lock()
-	defer d.mu.Unlock()
+	defer d.unlock()
 	if d.closed {
 		return nil
 	}
@@ -87,7 +89,20 @@ func (*Direct) Capabilities() Capabilities {
 	return Capabilities{Backend: "bfrt", Readback: true, NativeBatch: true, DataplaneAtomic: false, Transports: []string{"SEQUENTIAL", "NATIVE_BATCH"}, WriteVerifications: []string{"ACK", "HARDWARE_READBACK"}, ReadbackSources: []string{"BFRT_HARDWARE"}}
 }
 
-func (d *Direct) DeviceState() DeviceState { d.mu.Lock(); defer d.mu.Unlock(); return d.state }
+// DeviceState returns the last completed state publication without waiting for BFRT.
+func (d *Direct) DeviceState() DeviceState {
+	if state := d.published.Load(); state != nil {
+		return *state
+	}
+	return DeviceState{}
+}
+
+// unlock publishes a value copy under mu before releasing the writer lock.
+func (d *Direct) unlock() {
+	state := d.state
+	d.published.Store(&state)
+	d.mu.Unlock()
+}
 
 func (d *Direct) read(ctx context.Context) (map[model.Pair]struct{}, error) {
 	if d.closed {
@@ -110,7 +125,7 @@ func (d *Direct) read(ctx context.Context) (map[model.Pair]struct{}, error) {
 
 func (d *Direct) Read(ctx context.Context) (map[model.Pair]struct{}, error) {
 	d.mu.Lock()
-	defer d.mu.Unlock()
+	defer d.unlock()
 	observed, err := d.read(ctx)
 	if err != nil {
 		return nil, err
@@ -233,7 +248,7 @@ func (d *Direct) write(ctx context.Context, previous, target map[model.Pair]stru
 
 func (d *Direct) Apply(ctx context.Context, previous, target map[model.Pair]struct{}, strategy, transport string, gap uint64) (Timing, error) {
 	d.mu.Lock()
-	defer d.mu.Unlock()
+	defer d.unlock()
 	t := Timing{Strategy: strategy, Transport: transport}
 	if d.closed || d.state.CacheStatus != "READY" || !maps.Equal(previous, d.entries) {
 		return t, &TransitionError{Message: "device state must be reconciled or recovered", Code: "FAILED_PRECONDITION", Timing: t}
@@ -321,7 +336,7 @@ func (d *Direct) failedTransition(ctx context.Context, previous map[model.Pair]s
 
 func (d *Direct) Reconcile(ctx context.Context, desired map[model.Pair]struct{}) (DeviceState, map[model.Pair]struct{}, error) {
 	d.mu.Lock()
-	defer d.mu.Unlock()
+	defer d.unlock()
 	observed, err := d.read(ctx)
 	d.state.LastReconcileUnixNS = uint64(time.Now().UnixNano())
 	if err == nil && (!maps.Equal(observed, desired) || !maps.Equal(observed, d.entries)) {
@@ -333,7 +348,7 @@ func (d *Direct) Reconcile(ctx context.Context, desired map[model.Pair]struct{})
 
 func (d *Direct) Recover(ctx context.Context, desired map[model.Pair]struct{}, strategy, transport string, gap uint64) (Timing, error) {
 	d.mu.Lock()
-	defer d.mu.Unlock()
+	defer d.unlock()
 	t := Timing{Strategy: strategy, Transport: transport}
 	observed, err := d.read(ctx)
 	if err != nil {

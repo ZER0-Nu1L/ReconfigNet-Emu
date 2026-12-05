@@ -60,7 +60,10 @@ func newPairs() map[model.Pair]struct{} {
 	return map[model.Pair]struct{}{{Ingress: 1, Egress: 3}: {}, {Ingress: 3, Egress: 1}: {}}
 }
 func directForTest(f *pairFake, mode string) *Direct {
-	return &Direct{client: f, timeout: time.Second, consistency: mode, entries: maps.Clone(f.pairs), state: DeviceState{CacheStatus: "READY", ReadbackSource: "BFRT_HARDWARE"}}
+	d := &Direct{client: f, timeout: time.Second, consistency: mode, entries: maps.Clone(f.pairs), state: DeviceState{CacheStatus: "READY", ReadbackSource: "BFRT_HARDWARE"}}
+	d.mu.Lock()
+	d.unlock()
+	return d
 }
 
 func TestDirectAcknowledgesAfterWriteAndCountsActualRequests(t *testing.T) {
