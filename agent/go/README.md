@@ -126,3 +126,34 @@ seconds; a renewal failure stops subsequent writes. Renewal remains inside the
 measured Apply call, so affected latency is retained. Raw samples include start
 offsets for observed arrival-rate checks. Read-only RPC timings are a transport
 and snapshot-path diagnostic, not a substitute for synchronous update latency.
+
+### Nanosecond guard gaps
+
+`ApplyBatchRequest` and `SetModeRequest` accept additive `guard_delay_ns`.
+A positive value overrides `delay_us`; zero retains the microsecond API.
+The effective guard must be at most 1,000,000,000 ns (one second). Limits are
+checked before conversion, including for overflowing legacy values.
+Timing replies add `requested_gap_ns`, `actual_gap_ns`, `delete_commit_ns`,
+`install_commit_ns`, and `programming_total_ns`. Direct-backend measurements
+use nanoseconds, and each corresponding legacy field is floored with `ns / 1000`.
+Programming total retains its existing meaning: summed write, guard, readback,
+and rollback durations, excluding planning and precondition checks.
+
+The direct Go backend defaults to a monotonic spin for short guards and a
+cancellable sleep followed by a 1.5 ms spin tail for guards over 2 ms.
+`ocs-go-agent --timing-mode=tsc` opts into Linux/amd64 RDTSCP after checking
+CPUID invariant TSC and RDTSCP support and calibrating three monotonic samples
+with less than 0.1% drift. Unsupported CPUs/platforms or failed calibration use
+the default implementation. Counter migration/regression and the final elapsed
+check also use the monotonic clock. This is a software minimum-duration guard;
+OS scheduling can increase the observed gap. It does not validate optical or
+physical-device timing.
+
+`ocs-reconfig-probe --gap-ns=200` requests a 200 ns guard and reports the new
+nanosecond timing fields alongside the existing microsecond output.
+`--delay-us` continues to work. The split Go client forwards `guard_delay_ns`
+to the worker and rounds the legacy request field up to microseconds, so old
+workers that ignore the new field still enforce the minimum guard. Their
+measurements retain microsecond precision; use the direct Go backend for the
+nanosecond implementation. Existing Python bindings and workers retain their
+legacy API and precision.

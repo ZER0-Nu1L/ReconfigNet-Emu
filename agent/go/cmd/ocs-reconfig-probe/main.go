@@ -16,6 +16,7 @@ import (
 
 	ocsclient "github.com/reconfig-net-sim/ocs-go-agent/client"
 	ocsv1 "github.com/reconfig-net-sim/ocs-go-agent/gen/ocsv1"
+	"github.com/reconfig-net-sim/ocs-go-agent/internal/backend"
 	"google.golang.org/grpc/metadata"
 )
 
@@ -35,9 +36,15 @@ type options struct {
 	Settle     time.Duration
 	Timeout    time.Duration
 	DelayUS    uint64
+	GapNS      uint64
 }
 
 type apiTiming struct {
+	RequestedGapNS      uint64 `json:"requested_gap_ns"`
+	ActualGapNS         uint64 `json:"actual_gap_ns"`
+	DeleteCommitNS      uint64 `json:"delete_commit_ns"`
+	InstallCommitNS     uint64 `json:"install_commit_ns"`
+	ProgrammingTotalNS  uint64 `json:"programming_total_ns"`
 	ServerTotalUS       uint64 `json:"server_total_us"`
 	ProgrammingTotalUS  uint64 `json:"programming_total_us"`
 	DeleteCommitUS      uint64 `json:"delete_commit_us"`
@@ -321,6 +328,9 @@ func main() {
 }
 
 func run(ctx context.Context, options options) (result output, runErr error) {
+	if _, err := backend.ResolveGap(options.DelayUS, options.GapNS); err != nil {
+		return output{}, err
+	}
 	connection, err := ocsclient.Dial(ctx, options.Controller)
 	if err != nil {
 		return output{}, err
@@ -370,6 +380,7 @@ func run(ctx context.Context, options options) (result output, runErr error) {
 			Strategy:            ocsv1.ExecutionStrategy_EXECUTION_STRATEGY_DELTA,
 			Transport:           ocsv1.Transport_TRANSPORT_NATIVE_BATCH,
 			DelayUs:             options.DelayUS,
+			GuardDelayNs:        options.GapNS,
 			HasExpectedRevision: true,
 			ExpectedRevision:    revision,
 		})
@@ -454,6 +465,11 @@ func run(ctx context.Context, options options) (result output, runErr error) {
 		record.Revision = reply.GetState().GetRevision()
 		timing := reply.GetTiming()
 		record.APITiming = apiTiming{
+			RequestedGapNS:      timing.GetRequestedGapNs(),
+			ActualGapNS:         timing.GetActualGapNs(),
+			DeleteCommitNS:      timing.GetDeleteCommitNs(),
+			InstallCommitNS:     timing.GetInstallCommitNs(),
+			ProgrammingTotalNS:  timing.GetProgrammingTotalNs(),
 			ServerTotalUS:       timing.GetServerTotalUs(),
 			ProgrammingTotalUS:  timing.GetProgrammingTotalUs(),
 			DeleteCommitUS:      timing.GetDeleteCommitUs(),
@@ -524,6 +540,7 @@ func parseOptions() (options, error) {
 	interval := flag.Duration("interval", 200*time.Microsecond, "probe interval")
 	settle := flag.Duration("settle", 50*time.Millisecond, "mapping settle time")
 	timeout := flag.Duration("timeout", 3*time.Second, "per-stage timeout")
+	gapNS := flag.Uint64("gap-ns", 0, "nanosecond guard; positive values override --delay-us, maximum 1s")
 	delayUS := flag.Uint64("delay-us", 0, "requested delete-to-install gap")
 	flag.Parse()
 	oldPI, err := parsePI(*oldPIText)
@@ -559,6 +576,7 @@ func parseOptions() (options, error) {
 		Settle:     *settle,
 		Timeout:    *timeout,
 		DelayUS:    *delayUS,
+		GapNS:      *gapNS,
 	}, nil
 }
 

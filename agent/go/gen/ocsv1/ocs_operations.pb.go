@@ -586,6 +586,11 @@ type OperationTiming struct {
 	SouthboundQueueWaitUs  uint64                 `protobuf:"varint,24,opt,name=southbound_queue_wait_us,json=southboundQueueWaitUs,proto3" json:"southbound_queue_wait_us,omitempty"`
 	WriteVerification      string                 `protobuf:"bytes,25,opt,name=write_verification,json=writeVerification,proto3" json:"write_verification,omitempty"`
 	ReadbackSource         string                 `protobuf:"bytes,26,opt,name=readback_source,json=readbackSource,proto3" json:"readback_source,omitempty"`
+	RequestedGapNs         uint64                 `protobuf:"varint,27,opt,name=requested_gap_ns,json=requestedGapNs,proto3" json:"requested_gap_ns,omitempty"`
+	ActualGapNs            uint64                 `protobuf:"varint,28,opt,name=actual_gap_ns,json=actualGapNs,proto3" json:"actual_gap_ns,omitempty"`
+	DeleteCommitNs         uint64                 `protobuf:"varint,29,opt,name=delete_commit_ns,json=deleteCommitNs,proto3" json:"delete_commit_ns,omitempty"`
+	InstallCommitNs        uint64                 `protobuf:"varint,30,opt,name=install_commit_ns,json=installCommitNs,proto3" json:"install_commit_ns,omitempty"`
+	ProgrammingTotalNs     uint64                 `protobuf:"varint,31,opt,name=programming_total_ns,json=programmingTotalNs,proto3" json:"programming_total_ns,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -800,6 +805,41 @@ func (x *OperationTiming) GetReadbackSource() string {
 		return x.ReadbackSource
 	}
 	return ""
+}
+
+func (x *OperationTiming) GetRequestedGapNs() uint64 {
+	if x != nil {
+		return x.RequestedGapNs
+	}
+	return 0
+}
+
+func (x *OperationTiming) GetActualGapNs() uint64 {
+	if x != nil {
+		return x.ActualGapNs
+	}
+	return 0
+}
+
+func (x *OperationTiming) GetDeleteCommitNs() uint64 {
+	if x != nil {
+		return x.DeleteCommitNs
+	}
+	return 0
+}
+
+func (x *OperationTiming) GetInstallCommitNs() uint64 {
+	if x != nil {
+		return x.InstallCommitNs
+	}
+	return 0
+}
+
+func (x *OperationTiming) GetProgrammingTotalNs() uint64 {
+	if x != nil {
+		return x.ProgrammingTotalNs
+	}
+	return 0
 }
 
 type DeviceState struct {
@@ -1142,8 +1182,10 @@ type ApplyBatchRequest struct {
 	DelayUs             uint64                     `protobuf:"varint,5,opt,name=delay_us,json=delayUs,proto3" json:"delay_us,omitempty"`
 	HasExpectedRevision bool                       `protobuf:"varint,6,opt,name=has_expected_revision,json=hasExpectedRevision,proto3" json:"has_expected_revision,omitempty"`
 	ExpectedRevision    uint64                     `protobuf:"varint,7,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Positive values override delay_us; maximum 1,000,000,000 ns.
+	GuardDelayNs  uint64 `protobuf:"varint,8,opt,name=guard_delay_ns,json=guardDelayNs,proto3" json:"guard_delay_ns,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ApplyBatchRequest) Reset() {
@@ -1236,6 +1278,13 @@ func (x *ApplyBatchRequest) GetExpectedRevision() uint64 {
 	return 0
 }
 
+func (x *ApplyBatchRequest) GetGuardDelayNs() uint64 {
+	if x != nil {
+		return x.GuardDelayNs
+	}
+	return 0
+}
+
 type isApplyBatchRequest_Intent interface {
 	isApplyBatchRequest_Intent()
 }
@@ -1259,8 +1308,10 @@ type SetModeRequest struct {
 	Transport           Transport              `protobuf:"varint,3,opt,name=transport,proto3,enum=reconfig_net.ocs.v1.Transport" json:"transport,omitempty"`
 	HasExpectedRevision bool                   `protobuf:"varint,4,opt,name=has_expected_revision,json=hasExpectedRevision,proto3" json:"has_expected_revision,omitempty"`
 	ExpectedRevision    uint64                 `protobuf:"varint,5,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Positive values override delay_us; maximum 1,000,000,000 ns.
+	GuardDelayNs  uint64 `protobuf:"varint,6,opt,name=guard_delay_ns,json=guardDelayNs,proto3" json:"guard_delay_ns,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetModeRequest) Reset() {
@@ -1324,6 +1375,13 @@ func (x *SetModeRequest) GetHasExpectedRevision() bool {
 func (x *SetModeRequest) GetExpectedRevision() uint64 {
 	if x != nil {
 		return x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *SetModeRequest) GetGuardDelayNs() uint64 {
+	if x != nil {
+		return x.GuardDelayNs
 	}
 	return 0
 }
@@ -1782,7 +1840,8 @@ const file_ocs_operations_proto_rawDesc = "" +
 	"transports\x18\x05 \x03(\tR\n" +
 	"transports\x12/\n" +
 	"\x13write_verifications\x18\x06 \x03(\tR\x12writeVerifications\x12)\n" +
-	"\x10readback_sources\x18\a \x03(\tR\x0freadbackSources\"\xe7\b\n" +
+	"\x10readback_sources\x18\a \x03(\tR\x0freadbackSources\"\xbd\n" +
+	"\n" +
 	"\x0fOperationTiming\x12\x1a\n" +
 	"\bstrategy\x18\x01 \x01(\tR\bstrategy\x12\x1c\n" +
 	"\ttransport\x18\x02 \x01(\tR\ttransport\x12\"\n" +
@@ -1813,7 +1872,12 @@ const file_ocs_operations_proto_rawDesc = "" +
 	"\x15cache_precondition_us\x18\x17 \x01(\x04R\x13cachePreconditionUs\x127\n" +
 	"\x18southbound_queue_wait_us\x18\x18 \x01(\x04R\x15southboundQueueWaitUs\x12-\n" +
 	"\x12write_verification\x18\x19 \x01(\tR\x11writeVerification\x12'\n" +
-	"\x0freadback_source\x18\x1a \x01(\tR\x0ereadbackSource\"\x90\x03\n" +
+	"\x0freadback_source\x18\x1a \x01(\tR\x0ereadbackSource\x12(\n" +
+	"\x10requested_gap_ns\x18\x1b \x01(\x04R\x0erequestedGapNs\x12\"\n" +
+	"\ractual_gap_ns\x18\x1c \x01(\x04R\vactualGapNs\x12(\n" +
+	"\x10delete_commit_ns\x18\x1d \x01(\x04R\x0edeleteCommitNs\x12*\n" +
+	"\x11install_commit_ns\x18\x1e \x01(\x04R\x0finstallCommitNs\x120\n" +
+	"\x14programming_total_ns\x18\x1f \x01(\x04R\x12programmingTotalNs\"\x90\x03\n" +
 	"\vDeviceState\x12)\n" +
 	"\x10consistency_mode\x18\x01 \x01(\tR\x0fconsistencyMode\x12!\n" +
 	"\fcache_status\x18\x02 \x01(\tR\vcacheStatus\x12\x1e\n" +
@@ -1847,7 +1911,7 @@ const file_ocs_operations_proto_rawDesc = "" +
 	"lastTiming\"\x95\x01\n" +
 	"\x16GetPermutationResponse\x127\n" +
 	"\x05state\x18\x01 \x01(\v2!.reconfig_net.ocs.v1.RuntimeStateR\x05state\x12B\n" +
-	"\vpermutation\x18\x02 \x01(\v2 .reconfig_net.ocs.v1.PermutationR\vpermutation\"\xae\x03\n" +
+	"\vpermutation\x18\x02 \x01(\v2 .reconfig_net.ocs.v1.PermutationR\vpermutation\"\xd4\x03\n" +
 	"\x11ApplyBatchRequest\x12K\n" +
 	"\x0econnection_set\x18\x01 \x01(\v2\".reconfig_net.ocs.v1.ConnectionSetH\x00R\rconnectionSet\x12D\n" +
 	"\vpermutation\x18\x02 \x01(\v2 .reconfig_net.ocs.v1.PermutationH\x00R\vpermutation\x12B\n" +
@@ -1855,14 +1919,16 @@ const file_ocs_operations_proto_rawDesc = "" +
 	"\ttransport\x18\x04 \x01(\x0e2\x1e.reconfig_net.ocs.v1.TransportR\ttransport\x12\x19\n" +
 	"\bdelay_us\x18\x05 \x01(\x04R\adelayUs\x122\n" +
 	"\x15has_expected_revision\x18\x06 \x01(\bR\x13hasExpectedRevision\x12+\n" +
-	"\x11expected_revision\x18\a \x01(\x04R\x10expectedRevisionB\b\n" +
-	"\x06intent\"\xf9\x01\n" +
+	"\x11expected_revision\x18\a \x01(\x04R\x10expectedRevision\x12$\n" +
+	"\x0eguard_delay_ns\x18\b \x01(\x04R\fguardDelayNsB\b\n" +
+	"\x06intent\"\x9f\x02\n" +
 	"\x0eSetModeRequest\x12-\n" +
 	"\x04mode\x18\x01 \x01(\x0e2\x19.reconfig_net.ocs.v1.ModeR\x04mode\x12\x19\n" +
 	"\bdelay_us\x18\x02 \x01(\x04R\adelayUs\x12<\n" +
 	"\ttransport\x18\x03 \x01(\x0e2\x1e.reconfig_net.ocs.v1.TransportR\ttransport\x122\n" +
 	"\x15has_expected_revision\x18\x04 \x01(\bR\x13hasExpectedRevision\x12+\n" +
-	"\x11expected_revision\x18\x05 \x01(\x04R\x10expectedRevision\"\xf7\x01\n" +
+	"\x11expected_revision\x18\x05 \x01(\x04R\x10expectedRevision\x12$\n" +
+	"\x0eguard_delay_ns\x18\x06 \x01(\x04R\fguardDelayNs\"\xf7\x01\n" +
 	"\x0eOperationReply\x127\n" +
 	"\x05state\x18\x01 \x01(\v2!.reconfig_net.ocs.v1.RuntimeStateR\x05state\x12\x16\n" +
 	"\x06result\x18\x02 \x01(\tR\x06result\x12\x1d\n" +

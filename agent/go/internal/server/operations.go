@@ -154,9 +154,9 @@ func (s *operationsServer) ApplyBatch(
 	var result agent.Result
 	switch intent := request.GetIntent().(type) {
 	case *ocsv1.ApplyBatchRequest_Permutation:
-		result, err = s.agent.ApplyPermutation(
+		result, err = s.agent.ApplyPermutationNS(
 			ctx, intent.Permutation.GetPi(), strategy, transport,
-			request.GetDelayUs(), expectedRevision, leaseFromContext(ctx))
+			request.GetDelayUs(), expectedRevision, leaseFromContext(ctx), request.GetGuardDelayNs())
 	case *ocsv1.ApplyBatchRequest_ConnectionSet:
 		connections := make([]model.Connection, 0, len(intent.ConnectionSet.GetConnections()))
 		for _, connection := range intent.ConnectionSet.GetConnections() {
@@ -172,9 +172,9 @@ func (s *operationsServer) ApplyBatch(
 				FarPortName:   connection.GetFarPortName(),
 			})
 		}
-		result, err = s.agent.ReplaceConnections(
+		result, err = s.agent.ReplaceConnectionsNS(
 			ctx, connections, strategy, transport,
-			request.GetDelayUs(), expectedRevision, leaseFromContext(ctx))
+			request.GetDelayUs(), expectedRevision, leaseFromContext(ctx), request.GetGuardDelayNs())
 	default:
 		err = apierr.New(
 			codes.InvalidArgument,
@@ -222,9 +222,9 @@ func (s *operationsServer) SetMode(
 		value := request.GetExpectedRevision()
 		expectedRevision = &value
 	}
-	result, err := s.agent.SetMode(
+	result, err := s.agent.SetModeNS(
 		ctx, mode, request.GetDelayUs(), transport, expectedRevision,
-		leaseFromContext(ctx))
+		leaseFromContext(ctx), request.GetGuardDelayNs())
 	if err != nil {
 		return nil, apierr.GRPC(err)
 	}
@@ -326,6 +326,11 @@ func timingProto(timing *agent.Timing) *ocsv1.OperationTiming {
 		return &ocsv1.OperationTiming{}
 	}
 	return &ocsv1.OperationTiming{
+		RequestedGapNs:         timing.RequestedGapNS,
+		ActualGapNs:            timing.ActualGapNS,
+		DeleteCommitNs:         timing.DeleteCommitNS,
+		InstallCommitNs:        timing.InstallCommitNS,
+		ProgrammingTotalNs:     timing.ProgrammingTotalNS,
 		Strategy:               timing.Strategy,
 		Transport:              timing.Transport,
 		QueueWaitUs:            timing.QueueWaitUS,

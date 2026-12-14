@@ -54,6 +54,11 @@ message OperationTiming {
   uint64 southbound_queue_wait_us = 19;
   string write_verification = 20;
   string readback_source = 21;
+  uint64 requested_gap_ns = 22;
+  uint64 actual_gap_ns = 23;
+  uint64 delete_commit_ns = 24;
+  uint64 install_commit_ns = 25;
+  uint64 programming_total_ns = 26;
 }
 
 message ApplyTransitionRequest {
@@ -63,6 +68,8 @@ message ApplyTransitionRequest {
   string transport = 4;
   uint64 delay_us = 5;
   uint64 expected_generation = 6;
+  // Positive values override delay_us; maximum 1,000,000,000 ns.
+  uint64 guard_delay_ns = 7;
 }
 
 message ApplyTransitionResponse {
@@ -92,6 +99,8 @@ message RecoverRequest {
   string strategy = 2;
   string transport = 3;
   uint64 delay_us = 4;
+  // Positive values override delay_us; maximum 1,000,000,000 ns.
+  uint64 guard_delay_ns = 5;
 }
 
 service DeviceBackend {

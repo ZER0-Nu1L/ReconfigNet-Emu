@@ -24,6 +24,11 @@ import (
 const maxDelayUS = 1_000_000
 
 type Timing struct {
+	RequestedGapNS         uint64 `json:"requested_gap_ns"`
+	ActualGapNS            uint64 `json:"actual_gap_ns"`
+	DeleteCommitNS         uint64 `json:"delete_commit_ns"`
+	InstallCommitNS        uint64 `json:"install_commit_ns"`
+	ProgrammingTotalNS     uint64 `json:"programming_total_ns"`
 	Strategy               string `json:"strategy"`
 	Transport              string `json:"transport"`
 	QueueWaitUS            uint64 `json:"queue_wait_us"`
@@ -426,6 +431,19 @@ func (a *Agent) ApplyPermutation(
 	expectedRevision *uint64,
 	leaseToken string,
 ) (Result, error) {
+	return a.ApplyPermutationNS(ctx, permutation, strategy, transport, delayUS, expectedRevision, leaseToken, 0)
+}
+
+func (a *Agent) ApplyPermutationNS(
+	ctx context.Context,
+	permutation []uint32,
+	strategy string,
+	transport string,
+	delayUS uint64,
+	expectedRevision *uint64,
+	leaseToken string,
+	guardNS uint64,
+) (Result, error) {
 	validationStarted := time.Now()
 	target, err := model.FromPermutation(a.inventory, permutation)
 	if err != nil {
@@ -433,7 +451,7 @@ func (a *Agent) ApplyPermutation(
 	}
 	validationUS := uint64(time.Since(validationStarted).Microseconds())
 	return a.applyConnections(
-		ctx, target, strategy, transport, delayUS, expectedRevision, leaseToken,
+		ctx, target, strategy, transport, guardNS, delayUS, expectedRevision, leaseToken,
 		validationUS, false)
 }
 
@@ -446,6 +464,19 @@ func (a *Agent) ReplaceConnections(
 	expectedRevision *uint64,
 	leaseToken string,
 ) (Result, error) {
+	return a.ReplaceConnectionsNS(ctx, connections, strategy, transport, delayUS, expectedRevision, leaseToken, 0)
+}
+
+func (a *Agent) ReplaceConnectionsNS(
+	ctx context.Context,
+	connections []model.Connection,
+	strategy string,
+	transport string,
+	delayUS uint64,
+	expectedRevision *uint64,
+	leaseToken string,
+	guardNS uint64,
+) (Result, error) {
 	validationStarted := time.Now()
 	target, err := model.NewConnectionSet(a.inventory, connections)
 	if err != nil {
@@ -453,7 +484,7 @@ func (a *Agent) ReplaceConnections(
 	}
 	validationUS := uint64(time.Since(validationStarted).Microseconds())
 	return a.applyConnections(
-		ctx, target, strategy, transport, delayUS, expectedRevision, leaseToken,
+		ctx, target, strategy, transport, guardNS, delayUS, expectedRevision, leaseToken,
 		validationUS, false)
 }
 
@@ -503,7 +534,7 @@ func (a *Agent) ApplyConnectionOperations(
 	}
 	validationUS := uint64(time.Since(validationStarted).Microseconds())
 	return a.applyConnectionsAcquired(
-		ctx, target, "DELTA", "SEQUENTIAL", 0, expectedRevision, leaseToken,
+		ctx, target, "DELTA", "SEQUENTIAL", 0, 0, expectedRevision, leaseToken,
 		validationUS, queueWaitUS, false)
 }
 
@@ -514,6 +545,18 @@ func (a *Agent) SetMode(
 	transport string,
 	expectedRevision *uint64,
 	leaseToken string,
+) (Result, error) {
+	return a.SetModeNS(ctx, mode, delayUS, transport, expectedRevision, leaseToken, 0)
+}
+
+func (a *Agent) SetModeNS(
+	ctx context.Context,
+	mode string,
+	delayUS uint64,
+	transport string,
+	expectedRevision *uint64,
+	leaseToken string,
+	guardNS uint64,
 ) (Result, error) {
 	if mode != "ocs" && mode != "debug" {
 		return Result{}, apierr.New(
@@ -529,7 +572,7 @@ func (a *Agent) SetMode(
 	target := a.state.connections
 	a.mu.RUnlock()
 	return a.applyConnectionsAcquired(
-		ctx, target, "FULL", transport, delayUS, expectedRevision, leaseToken,
+		ctx, target, "FULL", transport, guardNS, delayUS, expectedRevision, leaseToken,
 		0, queueWaitUS, true, mode)
 }
 
@@ -538,6 +581,7 @@ func (a *Agent) applyConnections(
 	target model.ConnectionSet,
 	strategy string,
 	transport string,
+	guardNS uint64,
 	delayUS uint64,
 	expectedRevision *uint64,
 	leaseToken string,
@@ -551,7 +595,7 @@ func (a *Agent) applyConnections(
 	defer a.release()
 	queueWaitUS := uint64(time.Since(queueStarted).Microseconds())
 	return a.applyConnectionsAcquired(
-		ctx, target, strategy, transport, delayUS, expectedRevision, leaseToken,
+		ctx, target, strategy, transport, guardNS, delayUS, expectedRevision, leaseToken,
 		validationUS, queueWaitUS, modeChange)
 }
 
@@ -560,6 +604,7 @@ func (a *Agent) applyConnectionsAcquired(
 	target model.ConnectionSet,
 	strategy string,
 	transport string,
+	guardNS uint64,
 	delayUS uint64,
 	expectedRevision *uint64,
 	leaseToken string,
@@ -570,7 +615,11 @@ func (a *Agent) applyConnectionsAcquired(
 ) (Result, error) {
 	started := time.Now()
 	received := uint64(time.Now().UnixNano())
-	if err := validateExecution(strategy, transport, delayUS, a.capabilities); err != nil {
+	gapNS, gapErr := backend.ResolveGap(delayUS, guardNS)
+	if gapErr != nil {
+		return Result{}, apierr.New(codes.InvalidArgument, gapErr.Error(), nil)
+	}
+	if err := validateExecution(strategy, transport, gapNS/1000, a.capabilities); err != nil {
 		return Result{}, err
 	}
 
@@ -636,6 +685,8 @@ func (a *Agent) applyConnectionsAcquired(
 	unchanged := target.Equal(a.state.connections) && targetMode == a.state.mode
 	if unchanged {
 		timing := Timing{
+			RequestedGapNS:       gapNS,
+			RequestedGapUS:       gapNS / 1000,
 			Strategy:             strategy,
 			Transport:            transport,
 			QueueWaitUS:          queueWaitUS,
@@ -658,8 +709,8 @@ func (a *Agent) applyConnectionsAcquired(
 	a.unlockState()
 
 	region := trace.StartRegion(ctx, "BFRT.Apply")
-	backendTiming, backendErr := a.backend.Apply(
-		ctx, previousPairs, targetPairs, strategy, transport, delayUS)
+	backendTiming, backendErr := backend.ApplyWithGap(
+		ctx, a.backend, previousPairs, targetPairs, strategy, transport, delayUS, guardNS)
 	region.End()
 	timing := timingFromBackend(backendTiming)
 	timing.QueueWaitUS = queueWaitUS
@@ -907,6 +958,11 @@ func modelError(err error) error {
 
 func timingFromBackend(value backend.Timing) Timing {
 	return Timing{
+		RequestedGapNS:         value.RequestedGapNS,
+		ActualGapNS:            value.ActualGapNS,
+		DeleteCommitNS:         value.DeleteCommitNS,
+		InstallCommitNS:        value.InstallCommitNS,
+		ProgrammingTotalNS:     value.ProgrammingTotalNS,
 		Strategy:               value.Strategy,
 		Transport:              value.Transport,
 		PlanningUS:             value.PlanningUS,

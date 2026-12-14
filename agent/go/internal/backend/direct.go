@@ -14,6 +14,7 @@ import (
 
 	"github.com/reconfig-net-sim/ocs-go-agent/internal/bfrtclient"
 	"github.com/reconfig-net-sim/ocs-go-agent/internal/model"
+	"github.com/reconfig-net-sim/ocs-go-agent/internal/timing"
 	"golang.org/x/sys/unix"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -32,6 +33,7 @@ type DirectOptions struct {
 	LockFile    string
 	Consistency string
 	TwoPhase    bool
+	TimingMode  timing.Mode
 }
 
 // Direct serializes access to the same pair table as the Python backend.
@@ -42,6 +44,7 @@ type Direct struct {
 	timeout     time.Duration
 	consistency string
 	twoPhase    bool
+	timingMode  timing.Mode
 	entries     map[model.Pair]struct{}
 	state       DeviceState
 	published   atomic.Pointer[DeviceState]
@@ -50,6 +53,7 @@ type Direct struct {
 }
 
 func NewDirect(ctx context.Context, options DirectOptions) (*Direct, error) {
+	timing.Prepare(options.TimingMode)
 	lock, err := os.OpenFile(options.LockFile, os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return nil, err
@@ -63,7 +67,7 @@ func NewDirect(ctx context.Context, options DirectOptions) (*Direct, error) {
 		lock.Close()
 		return nil, err
 	}
-	d := &Direct{client: client, timeout: options.BFRT.Timeout, consistency: options.Consistency, twoPhase: options.TwoPhase, lock: lock, state: DeviceState{CacheStatus: "UNKNOWN", WriteVerification: "ACK", ReadbackSource: "BFRT_HARDWARE"}}
+	d := &Direct{client: client, timeout: options.BFRT.Timeout, consistency: options.Consistency, twoPhase: options.TwoPhase, timingMode: options.TimingMode, lock: lock, state: DeviceState{CacheStatus: "UNKNOWN", WriteVerification: "ACK", ReadbackSource: "BFRT_HARDWARE"}}
 	if _, err := d.Read(ctx); err != nil {
 		d.Close()
 		return nil, err
@@ -159,44 +163,22 @@ func pairDelta(previous, target map[model.Pair]struct{}, full bool) ([][2]int, [
 	return deletes, inserts
 }
 
-// waitPreciseGap uses a monotonic deadline to avoid timer granularity for short
-// guards. Longer guards sleep first, bounding the normal busy-wait tail to 1.5ms.
+// waitPreciseGap preserves the legacy microsecond helper.
 func waitPreciseGap(ctx context.Context, gapUS uint64) error {
-	if gapUS == 0 {
-		return nil
-	}
-	deadline := time.Now().Add(time.Duration(gapUS) * time.Microsecond)
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if gapUS > 2000 {
-		timer := time.NewTimer(time.Duration(gapUS-1500) * time.Microsecond)
-		defer timer.Stop()
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-timer.C:
-		}
-	}
-	for {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if !time.Now().Before(deadline) {
-			return nil
-		}
-	}
+	_, err := timing.Wait(ctx, time.Duration(gapUS)*time.Microsecond)
+	return err
 }
 
-func (d *Direct) write(ctx context.Context, previous, target map[model.Pair]struct{}, strategy, transport string, gap uint64, timing *Timing) error {
+func (d *Direct) write(ctx context.Context, previous, target map[model.Pair]struct{}, strategy, transport string, gap uint64, measured *Timing) error {
 	started := time.Now()
 	deletes, inserts := pairDelta(previous, target, strategy == "FULL")
-	timing.PlanningUS = uint64(time.Since(started).Microseconds())
-	timing.DeleteEntries = uint32(len(deletes))
-	timing.InsertEntries = uint32(len(inserts))
-	timing.ActiveEntries = uint32(len(target))
-	timing.UnchangedEntries = uint32(len(target) - len(inserts))
-	timing.RequestedGapUS = gap
+	measured.PlanningUS = uint64(time.Since(started).Microseconds())
+	measured.DeleteEntries = uint32(len(deletes))
+	measured.InsertEntries = uint32(len(inserts))
+	measured.ActiveEntries = uint32(len(target))
+	measured.UnchangedEntries = uint32(len(target) - len(inserts))
+	measured.RequestedGapNS = gap
+	measured.RequestedGapUS = gap / 1000
 	ctx, cancel := context.WithTimeout(ctx, d.timeout)
 	defer cancel()
 	call := func(del, ins [][2]int, install bool) error {
@@ -204,14 +186,17 @@ func (d *Direct) write(ctx context.Context, previous, target map[model.Pair]stru
 			return nil
 		}
 		start := time.Now()
-		timing.DeviceWriteRequests++
+		measured.DeviceWriteRequests++
 		err := d.client.WriteAtomic(ctx, del, ins)
-		elapsed := uint64(time.Since(start).Microseconds())
-		timing.ProgrammingTotalUS += elapsed
+		elapsed := uint64(time.Since(start))
+		measured.ProgrammingTotalNS += elapsed
+		measured.ProgrammingTotalUS = measured.ProgrammingTotalNS / 1000
 		if install {
-			timing.InstallCommitUS += elapsed
+			measured.InstallCommitNS += elapsed
+			measured.InstallCommitUS = measured.InstallCommitNS / 1000
 		} else {
-			timing.DeleteCommitUS += elapsed
+			measured.DeleteCommitNS += elapsed
+			measured.DeleteCommitUS = measured.DeleteCommitNS / 1000
 		}
 		return err
 	}
@@ -228,12 +213,14 @@ func (d *Direct) write(ctx context.Context, previous, target map[model.Pair]stru
 		return err
 	}
 	if gap > 0 {
-		start := time.Now()
-		if err := waitPreciseGap(ctx, gap); err != nil {
+		elapsed, err := timing.WaitWithMode(ctx, time.Duration(gap), d.timingMode)
+		measured.ActualGapNS = uint64(elapsed)
+		measured.ActualGapUS = measured.ActualGapNS / 1000
+		measured.ProgrammingTotalNS += measured.ActualGapNS
+		measured.ProgrammingTotalUS = measured.ProgrammingTotalNS / 1000
+		if err != nil {
 			return err
 		}
-		timing.ActualGapUS = uint64(time.Since(start).Microseconds())
-		timing.ProgrammingTotalUS += timing.ActualGapUS
 	}
 	if transport == "SEQUENTIAL" {
 		for _, p := range inserts {
@@ -247,6 +234,15 @@ func (d *Direct) write(ctx context.Context, previous, target map[model.Pair]stru
 }
 
 func (d *Direct) Apply(ctx context.Context, previous, target map[model.Pair]struct{}, strategy, transport string, gap uint64) (Timing, error) {
+	return d.ApplyNS(ctx, previous, target, strategy, transport, gap, 0)
+}
+
+func (d *Direct) ApplyNS(ctx context.Context, previous, target map[model.Pair]struct{}, strategy, transport string, delayUS, guardNS uint64) (Timing, error) {
+	gap, err := ResolveGap(delayUS, guardNS)
+	if err != nil {
+		return Timing{}, err
+	}
+
 	d.mu.Lock()
 	defer d.unlock()
 	t := Timing{Strategy: strategy, Transport: transport}
@@ -274,8 +270,10 @@ func (d *Direct) Apply(ctx context.Context, previous, target map[model.Pair]stru
 	if d.consistency != "CACHED_ACK" {
 		start := time.Now()
 		observed, err := d.read(ctx)
-		t.ReadbackUS = uint64(time.Since(start).Microseconds())
-		t.ProgrammingTotalUS += t.ReadbackUS
+		elapsedNS := uint64(time.Since(start))
+		t.ReadbackUS = elapsedNS / 1000
+		t.ProgrammingTotalNS += elapsedNS
+		t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
 		if err != nil {
 			return t, err
 		}
@@ -320,8 +318,10 @@ func (d *Direct) failedTransition(ctx context.Context, previous map[model.Pair]s
 			err = fmt.Errorf("rollback readback mismatch")
 		}
 	}
-	t.RollbackUS = uint64(time.Since(start).Microseconds())
-	t.ProgrammingTotalUS += t.RollbackUS
+	elapsedNS := uint64(time.Since(start))
+	t.RollbackUS = elapsedNS / 1000
+	t.ProgrammingTotalNS += elapsedNS
+	t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
 	if err == nil {
 		d.entries = maps.Clone(previous)
 		d.state.CacheStatus = "READY"
@@ -347,6 +347,15 @@ func (d *Direct) Reconcile(ctx context.Context, desired map[model.Pair]struct{})
 }
 
 func (d *Direct) Recover(ctx context.Context, desired map[model.Pair]struct{}, strategy, transport string, gap uint64) (Timing, error) {
+	return d.RecoverNS(ctx, desired, strategy, transport, gap, 0)
+}
+
+func (d *Direct) RecoverNS(ctx context.Context, desired map[model.Pair]struct{}, strategy, transport string, delayUS, guardNS uint64) (Timing, error) {
+	gap, err := ResolveGap(delayUS, guardNS)
+	if err != nil {
+		return Timing{}, err
+	}
+
 	d.mu.Lock()
 	defer d.unlock()
 	t := Timing{Strategy: strategy, Transport: transport}
@@ -360,8 +369,10 @@ func (d *Direct) Recover(ctx context.Context, desired map[model.Pair]struct{}, s
 	}
 	start := time.Now()
 	verified, err := d.read(ctx)
-	t.ReadbackUS = uint64(time.Since(start).Microseconds())
-	t.ProgrammingTotalUS += t.ReadbackUS
+	elapsedNS := uint64(time.Since(start))
+	t.ReadbackUS = elapsedNS / 1000
+	t.ProgrammingTotalNS += elapsedNS
+	t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
 	if err != nil {
 		return t, err
 	}
