@@ -548,13 +548,30 @@ func (c *CalientTL1) ListPresets(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	set := map[string]struct{}{}
-	for _, line := range strings.Split(response, "\n") {
-		if strings.Contains(strings.ToUpper(line), "CRSSET") {
+	quotedRe := regexp.MustCompile(`"([A-Za-z0-9_.-]+):`)
+	for _, rawLine := range strings.Split(response, "\n") {
+		line := strings.TrimSpace(rawLine)
+		if line == "" || line == ";" {
 			continue
 		}
-		for _, token := range strings.FieldsFunc(line, func(r rune) bool { return r == ',' || r == ':' || r == ';' || r == ' ' || r == '\t' }) {
-			if token != "" {
-				set[token] = struct{}{}
+		// Standard CALIENT S320 TL1 output: "BIBULK1:136,ADMIN,13-05-17,13-35-34:\"\""
+		if m := quotedRe.FindStringSubmatch(line); len(m) == 2 {
+			set[m[1]] = struct{}{}
+			continue
+		}
+		upper := strings.ToUpper(line)
+		// Skip TL1 header/completion lines (e.g., "TL1AGENT ...", "M 0 COMPLD").
+		if strings.HasPrefix(upper, "TL1AGENT") || strings.Contains(upper, "COMPLD") {
+			continue
+		}
+		// Compact mock/wrapper format: "CRSSET::nightly,day;"
+		if idx := strings.Index(upper, "CRSSET::"); idx >= 0 {
+			rest := strings.TrimSuffix(line[idx+len("CRSSET::"):], ";")
+			for _, token := range strings.Split(rest, ",") {
+				token = strings.TrimSpace(token)
+				if token != "" {
+					set[token] = struct{}{}
+				}
 			}
 		}
 	}

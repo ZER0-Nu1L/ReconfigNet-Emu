@@ -175,3 +175,54 @@ func TestCalientTL1RejectsPreconditionDriftAndDisconnect(t *testing.T) {
 		t.Fatal("accepted disconnected read")
 	}
 }
+
+func TestCalientTL1ParsesOfficialS320PresetListAndRejectsDeny(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		r := bufio.NewReader(conn)
+		for {
+			cmd, err := r.ReadString(';')
+			if err != nil {
+				return
+			}
+			upper := strings.ToUpper(cmd)
+			switch {
+			case strings.Contains(upper, "RTRV-CRSSET"):
+				fmt.Fprint(conn, "TL1AGENT 26-12-27 23:00:00\nM 0 COMPLD\n \"OPTILEVER_C0:4,ADMIN,26-12-27,23-00-00:\\\"\\\"\"\n \"OPTILEVER_C1:4,ADMIN,26-12-27,23-00-01:\\\"\\\"\"\n;")
+			case strings.Contains(upper, "OPR-CRSSET-SAVE"):
+				fmt.Fprint(conn, "TL1AGENT 26-12-27 23:00:00\nM 0 DENY\n IDNV\n;")
+			case strings.Contains(upper, "RTRV-CRS"):
+				fmt.Fprint(conn, "2WAY::1.1.1-1.1.2 COMPLD;")
+			default:
+				fmt.Fprint(conn, "COMPLD;")
+			}
+		}
+	}()
+	device, err := NewCalientTL1(t.Context(), CalientOptions{
+		Target: listener.Addr().String(), Timeout: time.Second,
+		Consistency: "CACHED_SYNC", PortMap: map[int]string{1: "1.1.1", 2: "1.1.2"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	presets, err := device.ListPresets(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(presets) != 2 || presets[0] != "OPTILEVER_C0" || presets[1] != "OPTILEVER_C1" {
+		t.Fatalf("unexpected presets: %v", presets)
+	}
+	if err := device.SavePreset(t.Context(), "bad"); err == nil {
+		t.Fatal("expected DENY error on SavePreset")
+	}
+}
