@@ -88,6 +88,14 @@ func run(configPath string, diagnostic bool, tuning runtimeOptions) error {
 			TimingMode: timing.Mode(tuning.timingMode), LockFile: b.OwnershipLockFile, Consistency: loaded.Device.ConsistencyMode, TwoPhase: b.TwoPhase,
 			BFRT: bfrtclient.Config{Target: b.Target, ClientID: b.ClientID, DeviceID: b.DeviceID, PipeID: b.PipeID, P4Name: b.P4Name, TableName: b.TableName, ActionName: b.ActionName, IngressField: b.IngressField, EgressField: b.EgressField, LogicalToDevice: b.PortMap, Timeout: time.Duration(b.TimeoutSeconds * float64(time.Second))},
 		})
+	} else if b := loaded.CalientTL1; b != nil {
+		deviceBackend, err = backend.NewCalientTL1(ctx, backend.CalientOptions{
+			Target: b.Target, User: b.User, Password: b.Password, PasswordEnv: b.PasswordEnv,
+			PortMap: b.PortMap, Timeout: time.Duration(b.TimeoutSeconds * float64(time.Second)),
+			OwnershipLockFile: b.OwnershipLockFile, Consistency: b.Consistency, Waveband: b.Waveband,
+		})
+	} else if loaded.SiPhStub != nil {
+		deviceBackend, err = backend.NewSiPhStub(ctx, loaded.SiPhStub.Reason)
 	} else {
 		deviceBackend, err = backend.New(ctx, loaded.Worker.Target, time.Duration(loaded.Worker.TimeoutSeconds*float64(time.Second)))
 	}

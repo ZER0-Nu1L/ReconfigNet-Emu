@@ -54,6 +54,25 @@ type DirectBFRT struct {
 	TwoPhase          bool        `json:"two_phase"`
 }
 
+type CalientTL1 struct {
+	Type              string         `json:"type"`
+	Target            string         `json:"target"`
+	User              string         `json:"user"`
+	Password          string         `json:"password"`
+	PasswordEnv       string         `json:"password_env"`
+	PortMap           map[int]string `json:"logical_to_device"`
+	TimeoutSeconds    float64        `json:"timeout_seconds"`
+	OwnershipLockFile string         `json:"ownership_lock_file"`
+	Consistency       string         `json:"consistency"`
+	ConsistencyMode   string         `json:"consistency_mode"`
+	Waveband          string         `json:"waveband"`
+}
+
+type SiPhStub struct {
+	Type   string `json:"type"`
+	Reason string `json:"reason"`
+}
+
 type fileConfig struct {
 	FramedAPI             *Listener       `json:"framed_api,omitempty"`
 	Mode                  string          `json:"mode"`
@@ -94,6 +113,9 @@ type CapabilityProfile struct {
 type Config struct {
 	FramedAPI         *Listener
 	DirectBFRT        *DirectBFRT
+	CalientTL1        *CalientTL1
+	SiPhStub          *SiPhStub
+	BackendType       string
 	Mode              string
 	DeploymentProfile string
 	GRPCAPI           Listener
@@ -210,7 +232,19 @@ func Load(path string) (Config, error) {
 	}
 
 	var direct *DirectBFRT
-	if raw.DeploymentProfile == "go-direct-bfrt" {
+	var calient *CalientTL1
+	var siph *SiPhStub
+	backendType := "worker"
+	if len(raw.Backend) > 0 {
+		var envelope struct {
+			Type string `json:"type"`
+		}
+		if err := json.Unmarshal(raw.Backend, &envelope); err != nil {
+			return Config{}, fmt.Errorf("decode backend type: %w", err)
+		}
+		backendType = envelope.Type
+	}
+	if backendType == "bfrt" || raw.DeploymentProfile == "go-direct-bfrt" {
 		if raw.Worker.Target != "" || raw.Worker.TimeoutSeconds != 0 {
 			return Config{}, fmt.Errorf("go-direct-bfrt must not configure a Python worker")
 		}
@@ -239,9 +273,53 @@ func Load(path string) (Config, error) {
 			}
 			seen[device] = true
 		}
+	} else if backendType == "calient_tl1" {
+		calient = &CalientTL1{}
+		decoder := json.NewDecoder(bytes.NewReader(raw.Backend))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(calient); err != nil {
+			return Config{}, fmt.Errorf("decode calient TL1 backend: %w", err)
+		}
+		if calient.Type != "calient_tl1" || calient.Target == "" || calient.TimeoutSeconds <= 0 || len(calient.PortMap) != modelData.Inventory.Len() {
+			return Config{}, fmt.Errorf("calient_tl1 backend requires target, timeout and a complete logical_to_device map")
+		}
+		if calient.OwnershipLockFile != "" && !filepath.IsAbs(calient.OwnershipLockFile) {
+			return Config{}, fmt.Errorf("ownership_lock_file must be an absolute path")
+		}
+		seen := map[string]bool{}
+		for logical, device := range calient.PortMap {
+			if logical < 1 || logical > modelData.Inventory.Len() || device == "" || seen[device] {
+				return Config{}, fmt.Errorf("invalid or duplicate optical port mapping")
+			}
+			seen[device] = true
+		}
+		if calient.Consistency == "" {
+			calient.Consistency = raw.Device.ConsistencyMode
+		}
+		if calient.ConsistencyMode != "" {
+			calient.Consistency = calient.ConsistencyMode
+		}
+		if calient.Waveband == "" {
+			calient.Waveband = "cband"
+		}
+		if calient.Consistency != "STRICT_DEVICE" && calient.Consistency != "CACHED_SYNC" && calient.Consistency != "CACHED_ACK" {
+			return Config{}, fmt.Errorf("calient_tl1 consistency must be STRICT_DEVICE, CACHED_SYNC, or CACHED_ACK")
+		}
+	} else if backendType == "siph_stub" {
+		siph = &SiPhStub{}
+		decoder := json.NewDecoder(bytes.NewReader(raw.Backend))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(siph); err != nil {
+			return Config{}, fmt.Errorf("decode siph backend: %w", err)
+		}
+		if siph.Type != "siph_stub" {
+			return Config{}, fmt.Errorf("backend.type must be siph_stub")
+		}
+	} else if backendType != "worker" && backendType != "p4app" && backendType != "" {
+		return Config{}, fmt.Errorf("unsupported backend.type %q", backendType)
 	}
 	return Config{
-		FramedAPI: raw.FramedAPI, DirectBFRT: direct,
+		FramedAPI: raw.FramedAPI, DirectBFRT: direct, CalientTL1: calient, SiPhStub: siph, BackendType: backendType,
 		Mode:              raw.Mode,
 		DeploymentProfile: raw.DeploymentProfile,
 		GRPCAPI:           raw.GRPCAPI,
@@ -265,11 +343,20 @@ func requireEOF(decoder *json.Decoder) error {
 }
 
 func validateConfig(config *fileConfig) error {
+	backendType := "worker"
+	if len(config.Backend) > 0 {
+		var envelope struct {
+			Type string `json:"type"`
+		}
+		if err := json.Unmarshal(config.Backend, &envelope); err == nil && envelope.Type != "" {
+			backendType = envelope.Type
+		}
+	}
 	if config.Mode != "l2" && config.Mode != "l3" {
 		return fmt.Errorf("mode must be either l2 or l3")
 	}
-	if config.DeploymentProfile != "go-split-grpc" && config.DeploymentProfile != "go-direct-bfrt" {
-		return fmt.Errorf("deployment_profile must be go-split-grpc or go-direct-bfrt for the Go Agent")
+	if config.DeploymentProfile != "go-split-grpc" && config.DeploymentProfile != "go-direct-bfrt" && config.DeploymentProfile != "go-optical" {
+		return fmt.Errorf("deployment_profile must be go-split-grpc, go-direct-bfrt, or go-optical for the Go Agent")
 	}
 	if config.ModelFile == "" {
 		return fmt.Errorf("model_file must be a non-empty string")
@@ -285,11 +372,14 @@ func validateConfig(config *fileConfig) error {
 	if err := validateListener("grpc_api", config.GRPCAPI); err != nil {
 		return err
 	}
-	if config.DeploymentProfile == "go-split-grpc" && config.Worker.Target == "" {
+	if config.DeploymentProfile == "go-split-grpc" && backendType == "worker" && config.Worker.Target == "" {
 		return fmt.Errorf("worker.target must be a non-empty string")
 	}
-	if config.DeploymentProfile == "go-split-grpc" && config.Worker.TimeoutSeconds <= 0 {
+	if config.DeploymentProfile == "go-split-grpc" && backendType == "worker" && config.Worker.TimeoutSeconds <= 0 {
 		return fmt.Errorf("worker.timeout_seconds must be greater than zero")
+	}
+	if config.DeploymentProfile == "go-optical" && config.Backend == nil {
+		return fmt.Errorf("go-optical requires a backend")
 	}
 	if config.Device.ConsistencyMode != "STRICT_DEVICE" &&
 		config.Device.ConsistencyMode != "CACHED_SYNC" &&

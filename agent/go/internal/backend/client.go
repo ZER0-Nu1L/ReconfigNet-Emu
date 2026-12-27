@@ -22,6 +22,10 @@ type Capabilities struct {
 	Transports         []string `json:"transports"`
 	WriteVerifications []string `json:"write_verifications"`
 	ReadbackSources    []string `json:"readback_sources"`
+	Medium             string   `json:"medium,omitempty"`
+	Optical            bool     `json:"optical,omitempty"`
+	Telemetry          bool     `json:"telemetry,omitempty"`
+	Presets            bool     `json:"presets,omitempty"`
 }
 
 type Timing struct {
@@ -115,6 +119,9 @@ func New(ctx context.Context, target string, timeout time.Duration) (*Client, er
 		Transports:         slices.Clone(response.GetTransports()),
 		WriteVerifications: slices.Clone(response.GetWriteVerifications()),
 		ReadbackSources:    slices.Clone(response.GetReadbackSources()),
+	}
+	if client.capabilities.Medium == "" {
+		client.capabilities.Medium = "packet"
 	}
 	if _, err := client.Read(ctx); err != nil {
 		connection.Close()

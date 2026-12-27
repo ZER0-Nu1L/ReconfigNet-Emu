@@ -89,6 +89,52 @@ func TestLoadP4appConfig(t *testing.T) {
 	}
 }
 
+func TestLoadOpticalBackendExamples(t *testing.T) {
+	path := filepath.Join("..", "..", "..", "configs", "mems", "calient-s320-tl1.example.json")
+	loaded, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.CalientTL1 == nil || loaded.BackendType != "calient_tl1" {
+		t.Fatalf("loaded = %+v", loaded)
+	}
+	if loaded.CalientTL1.Target != "192.0.2.10:3082" || loaded.CalientTL1.PasswordEnv == "" {
+		t.Fatalf("calient = %+v", loaded.CalientTL1)
+	}
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(contents, &raw); err != nil {
+		t.Fatal(err)
+	}
+	raw["backend"].(map[string]any)["type"] = "siph_stub"
+	raw["backend"].(map[string]any)["reason"] = "test driver unavailable"
+	delete(raw["backend"].(map[string]any), "target")
+	delete(raw["backend"].(map[string]any), "user")
+	delete(raw["backend"].(map[string]any), "password_env")
+	delete(raw["backend"].(map[string]any), "logical_to_device")
+	delete(raw["backend"].(map[string]any), "timeout_seconds")
+	delete(raw["backend"].(map[string]any), "ownership_lock_file")
+	delete(raw["backend"].(map[string]any), "waveband")
+	configDir, _ := filepath.Abs(filepath.Dir(path))
+	raw["model_file"] = filepath.Join(configDir, "../tofino/model-6port.yaml")
+	raw["capability_profile_file"] = filepath.Join(configDir, "../tofino/capabilities.yaml")
+	data, _ := json.Marshal(raw)
+	siphPath := filepath.Join(t.TempDir(), "siph.json")
+	if err := os.WriteFile(siphPath, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err = Load(siphPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.SiPhStub == nil || loaded.BackendType != "siph_stub" {
+		t.Fatalf("siph = %+v", loaded)
+	}
+}
+
 func TestConfigRejectsUnknownFields(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
 	if err := os.WriteFile(path, []byte(`{"unknown":true}`), 0o600); err != nil {

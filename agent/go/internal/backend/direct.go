@@ -90,7 +90,7 @@ func (d *Direct) Close() error {
 }
 
 func (*Direct) Capabilities() Capabilities {
-	return Capabilities{Backend: "bfrt", Readback: true, NativeBatch: true, DataplaneAtomic: false, Transports: []string{"SEQUENTIAL", "NATIVE_BATCH"}, WriteVerifications: []string{"ACK", "HARDWARE_READBACK"}, ReadbackSources: []string{"BFRT_HARDWARE"}}
+	return Capabilities{Backend: "bfrt", Medium: "packet", Readback: true, NativeBatch: true, DataplaneAtomic: false, Transports: []string{"SEQUENTIAL", "NATIVE_BATCH"}, WriteVerifications: []string{"ACK", "HARDWARE_READBACK"}, ReadbackSources: []string{"BFRT_HARDWARE"}}
 }
 
 // DeviceState returns the last completed state publication without waiting for BFRT.
