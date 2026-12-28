@@ -49,6 +49,7 @@ type Timing struct {
 	UnchangedEntries       uint32
 	ActiveEntries          uint32
 	DeviceWriteRequests    uint32
+	AutofocusRetries       uint32 `json:",omitzero"`
 	DeviceWorkerRPCUS      uint64
 	DeviceWorkerTotalUS    uint64
 	PreconditionReadbackUS uint64

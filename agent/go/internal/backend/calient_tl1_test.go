@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -16,11 +17,12 @@ import (
 )
 
 type calientMock struct {
-	mu       sync.Mutex
-	listener net.Listener
-	entries  map[string]bool
-	commands []string
-	drop     bool
+	mu          sync.Mutex
+	listener    net.Listener
+	entries     map[string]bool
+	commands    []string
+	drop        bool
+	outputPower func(port string, commands []string) string
 }
 
 func newCalientMock(t *testing.T) *calientMock {
@@ -77,6 +79,16 @@ func (m *calientMock) handle(conn net.Conn) {
 			continue
 		}
 		if strings.Contains(upper, "RTRV-PORT-SUM") || strings.Contains(upper, "RTRV-PORT") {
+			m.mu.Lock()
+			if m.outputPower != nil {
+				_, port, _ := strings.Cut(strings.TrimSpace(command), "::")
+				port = strings.TrimSuffix(port, ";")
+				out := m.outputPower(port, m.commands)
+				m.mu.Unlock()
+				fmt.Fprintf(conn, "M  0 COMPLD\r\n   \"%s:INPWR=-1.0,OUTPWR=%s\"\r\n;", port, out)
+				continue
+			}
+			m.mu.Unlock()
 			if strings.Contains(upper, "1.1.1") {
 				fmt.Fprint(conn, "TL1AGENT 26-12-28 19:06:39\r\nM  0 COMPLD\r\n   \"1.1.1:ALIAS=NONE,INPWR=-3.2,OUTPWR=-4.1,CONNNAME1=1.1.1-1.1.2\"\r\n;")
 			} else {
@@ -93,15 +105,21 @@ func (m *calientMock) handle(conn net.Conn) {
 			continue
 		}
 		if strings.Contains(upper, "DLT-CRS") {
+			name := strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(command), "DLT-CRS:::::,SYSTEM,"), ";")
 			m.mu.Lock()
-			m.entries = map[string]bool{}
+			delete(m.entries, name)
 			m.mu.Unlock()
 			fmt.Fprint(conn, "COMPLD;")
 			continue
 		}
 		if strings.Contains(upper, "ENT-CRS") {
+			ports, params, _ := strings.Cut(strings.TrimPrefix(strings.TrimSpace(command), "ENT-CRS-ENH::"), ":::")
+			sep := ">"
+			if strings.HasPrefix(params, ",2way,") {
+				sep = "-"
+			}
 			m.mu.Lock()
-			m.entries["1.1.3-1.1.4"] = true
+			m.entries[strings.Replace(ports, ",", sep, 1)] = true
 			m.mu.Unlock()
 			fmt.Fprint(conn, "COMPLD;")
 			continue
@@ -111,6 +129,124 @@ func (m *calientMock) handle(conn net.Conn) {
 }
 func (m *calientMock) close()         { _ = m.listener.Close() }
 func (m *calientMock) target() string { return m.listener.Addr().String() }
+
+const (
+	autofocusDelete  = "DLT-CRS:::::,SYSTEM,2.4.1-2.4.2;"
+	autofocusInstall = "ENT-CRS-ENH::2.4.1,2.4.2:::,2way,,oband;"
+)
+
+func newCalientAutofocusTest(t *testing.T, outputPower func(string, []string) string) (*CalientTL1, *calientMock) {
+	t.Helper()
+	mock := newCalientMock(t)
+	t.Cleanup(mock.close)
+	mock.mu.Lock()
+	mock.outputPower = outputPower
+	mock.mu.Unlock()
+	device, err := NewCalientTL1(t.Context(), CalientOptions{
+		Target: mock.target(), Timeout: time.Second, Consistency: "CACHED_SYNC", Waveband: "oband",
+		PortMap:            map[int]string{1: "1.1.1", 2: "1.1.2", 3: "2.4.1", 4: "2.4.2"},
+		VerifyOpticalPower: true, AutofocusRetryDelay: 5 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = device.Close() })
+	return device, mock
+}
+
+func TestCalientTL1AutofocusSelfHeal(t *testing.T) {
+	device, mock := newCalientAutofocusTest(t, func(port string, commands []string) string {
+		if port == "2.4.1" {
+			for i := 1; i < len(commands); i++ {
+				if strings.TrimSpace(commands[i-1]) == autofocusDelete &&
+					strings.TrimSpace(commands[i]) == autofocusInstall {
+					return "-1.25"
+				}
+			}
+			return "NONE"
+		}
+		return "-1.25"
+	})
+	previous, err := device.Read(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := map[model.Pair]struct{}{{Ingress: 3, Egress: 4}: {}, {Ingress: 4, Egress: 3}: {}}
+	timing, err := device.Apply(t.Context(), previous, target, "DELTA", "NATIVE_BATCH", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state := device.DeviceState(); state.CacheStatus != "READY" {
+		t.Fatalf("state = %+v, want READY", state)
+	}
+	if timing.AutofocusRetries != 1 || timing.DeviceWriteRequests != 4 {
+		t.Fatalf("retries = %d, writes = %d, want 1 retry and 4 writes", timing.AutofocusRetries, timing.DeviceWriteRequests)
+	}
+	mock.mu.Lock()
+	defer mock.mu.Unlock()
+	want := []string{
+		"RTRV-CRS;", "DLT-CRS:::::,SYSTEM,1.1.1-1.1.2;", autofocusInstall, "RTRV-CRS;",
+		"RTRV-PORT-SUM::2.4.1;", "RTRV-PORT-SUM::2.4.2;",
+		autofocusDelete, autofocusInstall, "RTRV-PORT-SUM::2.4.1;", "RTRV-PORT-SUM::2.4.2;",
+	}
+	got := make([]string, 0, len(mock.commands))
+	for _, command := range mock.commands {
+		got = append(got, strings.TrimSpace(command))
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("commands = %q, want %q", got, want)
+	}
+}
+
+func TestCalientTL1AutofocusRetryExhausted(t *testing.T) {
+	device, _ := newCalientAutofocusTest(t, func(port string, _ []string) string {
+		if port == "2.4.2" {
+			return "NONE"
+		}
+		return "-1.25"
+	})
+	previous, err := device.Read(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := map[model.Pair]struct{}{{Ingress: 3, Egress: 4}: {}, {Ingress: 4, Egress: 3}: {}}
+	timing, err := device.Apply(t.Context(), previous, target, "DELTA", "NATIVE_BATCH", 0)
+	if err == nil || !strings.Contains(err.Error(), "OUTPWR=NONE") || !strings.Contains(err.Error(), "2.4.2") {
+		t.Fatalf("Apply error = %v, want failed port and OUTPWR=NONE", err)
+	}
+	if state := device.DeviceState(); state.CacheStatus != "UNKNOWN" {
+		t.Fatalf("state = %+v, want UNKNOWN", state)
+	}
+	if timing.AutofocusRetries != 2 || timing.DeviceWriteRequests != 6 {
+		t.Fatalf("retries = %d, writes = %d, want 2 retries and 6 writes", timing.AutofocusRetries, timing.DeviceWriteRequests)
+	}
+}
+
+func TestParseCalientPortPower(t *testing.T) {
+	tests := []struct {
+		name   string
+		record string
+		hasOut bool
+		out    float64
+		in     float64
+	}{
+		{name: "finite", record: `"2.4.1:INPWR=-1.0,OUTPWR=-1.25"`, hasOut: true, out: -1.25, in: -1},
+		{name: "zero without input", record: `"2.4.1:ALIAS=NONE,OUTPWR=0"`, hasOut: true},
+		{name: "none", record: `"2.4.1:OUTPWR=NONE,INPWR=-1.0"`, in: -1},
+		{name: "missing", record: `"2.4.1:INPWR=-1.0"`, in: -1},
+		{name: "invalid", record: `"2.4.1:INPWR=-1.0,OUTPWR=-1.2bad"`, in: -1},
+		{name: "non-finite", record: `"2.4.1:INPWR=-1.0,OUTPWR=NaN"`, in: -1},
+		{name: "different port", record: `"2.4.10:INPWR=-1.0,OUTPWR=-1.25"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			hasOut, out, in := parseCalientPortPower("M 0 COMPLD\r\n  "+tt.record+"\r\n;", "2.4.1")
+			if hasOut != tt.hasOut || out != tt.out || in != tt.in {
+				t.Fatalf("power = (%t, %g, %g), want (%t, %g, %g)", hasOut, out, in, tt.hasOut, tt.out, tt.in)
+			}
+		})
+	}
+}
 
 func TestCalientTL1LifecycleAndOpticalExtensions(t *testing.T) {
 	mock := newCalientMock(t)
@@ -151,6 +287,8 @@ func TestCalientTL1LifecycleAndOpticalExtensions(t *testing.T) {
 	if err != nil || len(presets) == 0 {
 		t.Fatalf("presets=%v err=%v", presets, err)
 	}
+	mock.mu.Lock()
+	defer mock.mu.Unlock()
 	if len(mock.commands) < 7 {
 		t.Fatalf("commands = %v", mock.commands)
 	}

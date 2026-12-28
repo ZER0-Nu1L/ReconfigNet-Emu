@@ -2,10 +2,12 @@ package backend
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"net"
 	"os"
 	"regexp"
@@ -32,6 +34,15 @@ type CalientOptions struct {
 	OwnershipLockFile string
 	Consistency       string
 	Waveband          string
+
+	// VerifyOpticalPower requires cross-connect readback and checks active
+	// ports before Apply succeeds, including in CACHED_ACK mode.
+	VerifyOpticalPower bool
+
+	// MaxAutofocusRetries caps retries per connection and defaults to two.
+	MaxAutofocusRetries int
+	// AutofocusRetryDelay is the wait after reinstalling and defaults to 100 ms.
+	AutofocusRetryDelay time.Duration
 }
 
 // CalientTL1Options is retained as a descriptive alias for callers that name
@@ -60,6 +71,14 @@ func NewCalientTL1(ctx context.Context, options CalientOptions) (*CalientTL1, er
 	}
 	if options.Waveband == "" {
 		options.Waveband = "cband"
+	}
+	if options.VerifyOpticalPower {
+		if options.MaxAutofocusRetries <= 0 {
+			options.MaxAutofocusRetries = 2
+		}
+		if options.AutofocusRetryDelay <= 0 {
+			options.AutofocusRetryDelay = 100 * time.Millisecond
+		}
 	}
 	if options.Password == "" && options.PasswordEnv != "" {
 		options.Password = os.Getenv(options.PasswordEnv)
@@ -284,66 +303,76 @@ func (c *CalientTL1) Read(ctx context.Context) (map[model.Pair]struct{}, error) 
 	return observed, nil
 }
 
-func (c *CalientTL1) writePairs(ctx context.Context, pairs []model.Pair, add bool, t *Timing) error {
-	if len(pairs) == 0 {
-		return nil
-	}
+type calientConnection struct {
+	pair   model.Pair
+	twoWay bool
+}
+
+func groupCalientPairs(pairs []model.Pair) []calientConnection {
 	// Group symmetric reverse pairs into bidirectional 2way operations to match
 	// CALIENT S320 FW 6.1-2a synchronous ENT-CRS-ENH / DLT-CRS semantics.
 	pairSet := make(map[model.Pair]struct{}, len(pairs))
 	for _, p := range pairs {
 		pairSet[p] = struct{}{}
 	}
-	visited := make(map[model.Pair]struct{}, len(pairs))
+	var connections []calientConnection
 	for _, p := range pairs {
-		if _, seen := visited[p]; seen {
+		if _, pending := pairSet[p]; !pending {
 			continue
 		}
 		rev := model.Pair{Ingress: p.Egress, Egress: p.Ingress}
 		_, isTwoWay := pairSet[rev]
-		visited[p] = struct{}{}
-		if isTwoWay {
-			visited[rev] = struct{}{}
-		}
-		a, b, err := c.devicePair(p)
+		delete(pairSet, p)
+		delete(pairSet, rev)
+		connections = append(connections, calientConnection{pair: p, twoWay: isTwoWay})
+	}
+	return connections
+}
+
+func (c *CalientTL1) writePairs(ctx context.Context, pairs []model.Pair, add bool, t *Timing) error {
+	for _, connection := range groupCalientPairs(pairs) {
+		a, b, err := c.devicePair(connection.pair)
 		if err != nil {
 			return err
 		}
-		var cmd string
-		if add {
-			connType := "1way"
-			if isTwoWay {
-				connType = "2way"
-			}
-			// Calibrated on CALIENT S320 FW 6.1-2a: ENT-CRS-ENH atomically
-			// replaces conflicting old cross-connects synchronously.
-			cmd = fmt.Sprintf("ENT-CRS-ENH::%s,%s:::,%s,,%s;", a, b, connType, c.options.Waveband)
-		} else {
-			sep := ">"
-			if isTwoWay {
-				sep = "-"
-			}
-			// Calibrated on CALIENT S320 FW 6.1-2a: DLT-CRS requires groupName,connName.
-			cmd = fmt.Sprintf("DLT-CRS:::::,SYSTEM,%s%s%s;", a, sep, b)
-		}
-		started := time.Now()
-		_, err = c.command(ctx, cmd)
-		elapsed := uint64(time.Since(started))
-		t.DeviceWriteRequests++
-		t.ProgrammingTotalNS += elapsed
-		t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
-		if add {
-			t.InstallCommitNS += elapsed
-			t.InstallCommitUS = t.InstallCommitNS / 1000
-		} else {
-			t.DeleteCommitNS += elapsed
-			t.DeleteCommitUS = t.DeleteCommitNS / 1000
-		}
-		if err != nil {
+		if err := c.writeConnection(ctx, a, b, connection.twoWay, add, t); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func (c *CalientTL1) writeConnection(ctx context.Context, a, b string, twoWay, add bool, t *Timing) error {
+	connType, sep := "1way", ">"
+	if twoWay {
+		connType, sep = "2way", "-"
+	}
+	var cmd string
+	if add {
+		// On S320 FW 6.1-2a, ENT-CRS-ENH synchronously replaces conflicting cross-connects.
+		cmd = fmt.Sprintf("ENT-CRS-ENH::%s,%s:::,%s,,%s;", a, b, connType, c.options.Waveband)
+	} else {
+		// On S320 FW 6.1-2a, DLT-CRS requires groupName,connName.
+		cmd = fmt.Sprintf("DLT-CRS:::::,SYSTEM,%s%s%s;", a, sep, b)
+	}
+	started := time.Now()
+	_, err := c.command(ctx, cmd)
+	elapsed := uint64(time.Since(started))
+	t.DeviceWriteRequests++
+	t.ProgrammingTotalNS += elapsed
+	t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
+	if add {
+		t.InstallCommitNS += elapsed
+		t.InstallCommitUS = t.InstallCommitNS / 1000
+	} else {
+		t.DeleteCommitNS += elapsed
+		t.DeleteCommitUS = t.DeleteCommitNS / 1000
+	}
+	return err
+}
+
+func compareCalientPairs(a, b model.Pair) int {
+	return cmp.Or(cmp.Compare(a.Ingress, b.Ingress), cmp.Compare(a.Egress, b.Egress))
 }
 
 func deltaPairs(previous, target map[model.Pair]struct{}, full bool) ([]model.Pair, []model.Pair) {
@@ -362,19 +391,100 @@ func deltaPairs(previous, target map[model.Pair]struct{}, full bool) ([]model.Pa
 			add = append(add, p)
 		}
 	}
-	slices.SortFunc(del, func(a, b model.Pair) int {
-		if a.Ingress != b.Ingress {
-			return int(a.Ingress) - int(b.Ingress)
-		}
-		return int(a.Egress) - int(b.Egress)
-	})
-	slices.SortFunc(add, func(a, b model.Pair) int {
-		if a.Ingress != b.Ingress {
-			return int(a.Ingress) - int(b.Ingress)
-		}
-		return int(a.Egress) - int(b.Egress)
-	})
+	slices.SortFunc(del, compareCalientPairs)
+	slices.SortFunc(add, compareCalientPairs)
 	return del, add
+}
+
+// parseCalientPortPower reads the quoted S320 port record. Zero dBm is a valid
+// reading. Missing fields, NONE, and non-finite values indicate no reading.
+func parseCalientPortPower(response, devPort string) (hasValidOutPower bool, outPowerDBm, inPowerDBm float64) {
+	prefix := `"` + devPort + ":"
+	for line := range strings.SplitSeq(response, "\n") {
+		fields, ok := strings.CutPrefix(strings.TrimSpace(line), prefix)
+		if !ok {
+			continue
+		}
+		fields, _, _ = strings.Cut(fields, `"`)
+		for field := range strings.SplitSeq(fields, ",") {
+			key, raw, _ := strings.Cut(field, "=")
+			value, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+			if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+				continue
+			}
+			switch strings.ToUpper(strings.TrimSpace(key)) {
+			case "INPWR":
+				inPowerDBm = value
+			case "OUTPWR":
+				outPowerDBm, hasValidOutPower = value, true
+			}
+		}
+		return hasValidOutPower, outPowerDBm, inPowerDBm
+	}
+	return false, 0, 0
+}
+
+func (c *CalientTL1) verifyOpticalPower(ctx context.Context, target map[model.Pair]struct{}, t *Timing) error {
+	pairs := slices.SortedFunc(maps.Keys(target), compareCalientPairs)
+	for _, connection := range groupCalientPairs(pairs) {
+		a, b, err := c.devicePair(connection.pair)
+		if err != nil {
+			return err
+		}
+		ports := []string{a}
+		if connection.twoWay {
+			ports = append(ports, b)
+		}
+		for retries := 0; ; retries++ {
+			failedPort := ""
+			for _, port := range ports {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				started := time.Now()
+				response, err := c.command(ctx, fmt.Sprintf("RTRV-PORT-SUM::%s;", port))
+				elapsed := uint64(time.Since(started))
+				t.ReadbackUS += elapsed / 1000
+				t.ProgrammingTotalNS += elapsed
+				t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
+				if err != nil {
+					return fmt.Errorf("CALIENT port %s power readback: %w", port, err)
+				}
+				if valid, _, _ := parseCalientPortPower(response, port); !valid && failedPort == "" {
+					failedPort = port
+				}
+			}
+			if failedPort == "" {
+				break
+			}
+			if retries == c.options.MaxAutofocusRetries {
+				return fmt.Errorf("CALIENT port %s has no valid output power (OUTPWR=NONE, missing, or invalid) after %d autofocus retries", failedPort, retries)
+			}
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			t.AutofocusRetries++
+			if err := c.writeConnection(ctx, a, b, connection.twoWay, false, t); err != nil {
+				return fmt.Errorf("CALIENT autofocus retry delete for port %s: %w", failedPort, err)
+			}
+			if err := c.writeConnection(ctx, a, b, connection.twoWay, true, t); err != nil {
+				return fmt.Errorf("CALIENT autofocus retry install for port %s: %w", failedPort, err)
+			}
+			started := time.Now()
+			timer := time.NewTimer(c.options.AutofocusRetryDelay)
+			select {
+			case <-timer.C:
+			case <-ctx.Done():
+				timer.Stop()
+			}
+			t.ProgrammingTotalNS += uint64(time.Since(started))
+			t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (c *CalientTL1) applyGap(ctx context.Context, previous, target map[model.Pair]struct{}, strategy, transport string, gapNS uint64) (Timing, error) {
@@ -425,7 +535,8 @@ func (c *CalientTL1) applyGap(ctx context.Context, previous, target map[model.Pa
 		}
 		t.ActualGapUS = t.ActualGapNS / 1000
 	}
-	if c.options.Consistency != "CACHED_ACK" {
+	verifyPower := c.options.VerifyOpticalPower && len(target) > 0
+	if c.options.Consistency != "CACHED_ACK" || verifyPower {
 		start := time.Now()
 		observed, err := c.readLocked(ctx)
 		elapsed := uint64(time.Since(start))
@@ -442,6 +553,12 @@ func (c *CalientTL1) applyGap(ctx context.Context, previous, target map[model.Pa
 		t.WriteVerification = "HARDWARE_READBACK"
 	} else {
 		t.WriteVerification = "ACK"
+	}
+	if verifyPower {
+		if err := c.verifyOpticalPower(ctx, target, &t); err != nil {
+			c.state.CacheStatus = "UNKNOWN"
+			return t, err
+		}
 	}
 	c.entries = maps.Clone(target)
 	c.state.Generation++
