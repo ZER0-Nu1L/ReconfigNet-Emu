@@ -74,8 +74,12 @@ func (m *calientMock) handle(conn net.Conn) {
 			}
 			continue
 		}
-		if strings.Contains(upper, "RTRV-PORT") {
-			fmt.Fprint(conn, "PORT::1.1.1,INPWR=-3.2,OUTPWR=-4.1,IL=0.9,ALARM=NONE,STATE=UP;")
+		if strings.Contains(upper, "RTRV-PORT-SUM") || strings.Contains(upper, "RTRV-PORT") {
+			if strings.Contains(upper, "1.1.1") {
+				fmt.Fprint(conn, "TL1AGENT 26-12-28 19:06:39\r\nM  0 COMPLD\r\n   \"1.1.1:ALIAS=NONE,INPWR=-3.2,OUTPWR=-4.1,CONNNAME1=1.1.1-1.1.2\"\r\n;")
+			} else {
+				fmt.Fprint(conn, "TL1AGENT 26-12-28 19:06:39\r\nM  0 COMPLD\r\n;")
+			}
 			continue
 		}
 		if strings.Contains(upper, "RTRV-SAVERECALL") {
@@ -86,14 +90,14 @@ func (m *calientMock) handle(conn net.Conn) {
 			fmt.Fprint(conn, "DENY;")
 			continue
 		}
-		if strings.Contains(upper, "DLT-CRS-BULK") {
+		if strings.Contains(upper, "DLT-CRS") {
 			m.mu.Lock()
 			m.entries = map[string]bool{}
 			m.mu.Unlock()
 			fmt.Fprint(conn, "COMPLD;")
 			continue
 		}
-		if strings.Contains(upper, "ENT-CRS-BULK") {
+		if strings.Contains(upper, "ENT-CRS") {
 			m.mu.Lock()
 			m.entries["1.1.3-1.1.4"] = true
 			m.mu.Unlock()

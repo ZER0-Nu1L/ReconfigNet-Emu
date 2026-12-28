@@ -147,21 +147,30 @@ func (c *CalientTL1) command(ctx context.Context, command string) (string, error
 	if err := c.conn.SetDeadline(deadline); err != nil {
 		return "", err
 	}
-	if _, err := c.conn.Write([]byte(command)); err != nil {
+	wire := command
+	if !strings.HasSuffix(wire, "\n") {
+		wire += "\r\n"
+	}
+	if _, err := c.conn.Write([]byte(wire)); err != nil {
 		return "", fmt.Errorf("TL1 write: %w", err)
 	}
 	var response strings.Builder
 	for {
-		line, err := c.reader.ReadString(';')
+		chunk, err := c.reader.ReadString(';')
 		if err != nil {
 			return response.String(), fmt.Errorf("TL1 read: %w", err)
 		}
-		response.WriteString(line)
-		if strings.Contains(strings.ToUpper(line), "DENY") {
+		upper := strings.ToUpper(chunk)
+		// Skip autonomous broadcast messages (e.g., "A 22 REPT MSG ... ;")
+		// that do not contain a command completion status.
+		if !strings.Contains(upper, "COMPLD") && !strings.Contains(upper, "DENY") &&
+			!strings.Contains(upper, "CRSSET::") && !strings.Contains(upper, "PORT::") {
+			continue
+		}
+		response.WriteString(chunk)
+		if strings.Contains(upper, "DENY") {
 			return response.String(), status.Error(codes.PermissionDenied, strings.TrimSpace(response.String()))
 		}
-		// CALIENT responses terminate with a semicolon. A single response is
-		// sufficient for commands used here, including completion polling.
 		break
 	}
 	return response.String(), nil
@@ -176,12 +185,40 @@ func (c *CalientTL1) devicePair(p model.Pair) (string, string, error) {
 	return a, b, nil
 }
 
-var pairPattern = regexp.MustCompile(`([A-Za-z0-9_.-]+)\s*(?:>|-)\s*([A-Za-z0-9_.-]+)`)
+var (
+	pairPattern       = regexp.MustCompile(`([A-Za-z0-9_.-]+)\s*(?:>|-)\s*([A-Za-z0-9_.-]+)`)
+	s320CRSLineRe     = regexp.MustCompile(`SRCPORT=([A-Za-z0-9_.-]+),DSTPORT=([A-Za-z0-9_.-]+)`)
+	s320PortSumLineRe = regexp.MustCompile(`"([A-Za-z0-9_.-]+):[^"]*INPWR=([^,"]+),OUTPWR=([^,"]+)`)
+)
 
 func (c *CalientTL1) parseCrossConnections(response string) (map[model.Pair]struct{}, error) {
 	result := make(map[model.Pair]struct{})
-	for _, line := range strings.Split(response, "\n") {
+	for _, rawLine := range strings.Split(response, "\n") {
+		line := strings.TrimSpace(rawLine)
 		upper := strings.ToUpper(line)
+		if line == "" || line == ";" ||
+			strings.HasPrefix(upper, "TL1AGENT") ||
+			strings.HasPrefix(upper, "M ") ||
+			strings.HasPrefix(upper, "/*") ||
+			strings.Contains(upper, "COMPLD") && !strings.Contains(upper, "2WAY::") && !strings.Contains(upper, "1WAY::") && !strings.Contains(upper, "SRCPORT=") {
+			continue
+		}
+		// 1. Official CALIENT S320 FW 6.1-2a format:
+		//    "2.1.1-2.1.2:SRCPORT=2.1.1,DSTPORT=2.1.2,GRPNAME=SYSTEM,...,CONNTYPE=2WAY,..."
+		if m := s320CRSLineRe.FindStringSubmatch(line); len(m) == 3 {
+			a, oka := c.byDevice[m[1]]
+			b, okb := c.byDevice[m[2]]
+			if !oka || !okb {
+				// Ignore cross-connections belonging to ports outside this Agent's PortMap slice.
+				continue
+			}
+			p := model.Pair{Ingress: uint32(a), Egress: uint32(b)}
+			result[p] = struct{}{}
+			if strings.Contains(upper, "CONNTYPE=2WAY") || strings.Contains(upper, "CONNTYPE=BI") {
+				result[model.Pair{Ingress: uint32(b), Egress: uint32(a)}] = struct{}{}
+			}
+			continue
+		}
 		if strings.Contains(upper, "RTRV-CRS") {
 			knownPort := false
 			for port := range c.byDevice {
@@ -194,6 +231,7 @@ func (c *CalientTL1) parseCrossConnections(response string) (map[model.Pair]stru
 				continue
 			}
 		}
+		// 2. Compact/mock format: "2WAY::1.1.1-1.1.2 COMPLD;"
 		matches := pairPattern.FindStringSubmatch(line)
 		if len(matches) != 3 {
 			trimmed := strings.TrimSpace(strings.TrimSuffix(line, ";"))
@@ -250,32 +288,62 @@ func (c *CalientTL1) writePairs(ctx context.Context, pairs []model.Pair, add boo
 	if len(pairs) == 0 {
 		return nil
 	}
-	parts := make([]string, 0, len(pairs))
+	// Group symmetric reverse pairs into bidirectional 2way operations to match
+	// CALIENT S320 FW 6.1-2a synchronous ENT-CRS-ENH / DLT-CRS semantics.
+	pairSet := make(map[model.Pair]struct{}, len(pairs))
 	for _, p := range pairs {
+		pairSet[p] = struct{}{}
+	}
+	visited := make(map[model.Pair]struct{}, len(pairs))
+	for _, p := range pairs {
+		if _, seen := visited[p]; seen {
+			continue
+		}
+		rev := model.Pair{Ingress: p.Egress, Egress: p.Ingress}
+		_, isTwoWay := pairSet[rev]
+		visited[p] = struct{}{}
+		if isTwoWay {
+			visited[rev] = struct{}{}
+		}
 		a, b, err := c.devicePair(p)
 		if err != nil {
 			return err
 		}
-		parts = append(parts, a+">"+b)
+		var cmd string
+		if add {
+			connType := "1way"
+			if isTwoWay {
+				connType = "2way"
+			}
+			// Calibrated on CALIENT S320 FW 6.1-2a: ENT-CRS-ENH atomically
+			// replaces conflicting old cross-connects synchronously.
+			cmd = fmt.Sprintf("ENT-CRS-ENH::%s,%s:::,%s,,%s;", a, b, connType, c.options.Waveband)
+		} else {
+			sep := ">"
+			if isTwoWay {
+				sep = "-"
+			}
+			// Calibrated on CALIENT S320 FW 6.1-2a: DLT-CRS requires groupName,connName.
+			cmd = fmt.Sprintf("DLT-CRS:::::,SYSTEM,%s%s%s;", a, sep, b)
+		}
+		started := time.Now()
+		_, err = c.command(ctx, cmd)
+		elapsed := uint64(time.Since(started))
+		t.DeviceWriteRequests++
+		t.ProgrammingTotalNS += elapsed
+		t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
+		if add {
+			t.InstallCommitNS += elapsed
+			t.InstallCommitUS = t.InstallCommitNS / 1000
+		} else {
+			t.DeleteCommitNS += elapsed
+			t.DeleteCommitUS = t.DeleteCommitNS / 1000
+		}
+		if err != nil {
+			return err
+		}
 	}
-	verb := "DLT-CRS-BULK"
-	if add {
-		verb = "ENT-CRS-BULK"
-	}
-	started := time.Now()
-	_, err := c.command(ctx, fmt.Sprintf("%s::%s::%s;", verb, c.options.Waveband, strings.Join(parts, ",")))
-	elapsed := uint64(time.Since(started))
-	t.DeviceWriteRequests++
-	t.ProgrammingTotalNS += elapsed
-	t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
-	if add {
-		t.InstallCommitNS += elapsed
-		t.InstallCommitUS = t.InstallCommitNS / 1000
-	} else {
-		t.DeleteCommitNS += elapsed
-		t.DeleteCommitUS = t.DeleteCommitNS / 1000
-	}
-	return err
+	return nil
 }
 
 func deltaPairs(previous, target map[model.Pair]struct{}, full bool) ([]model.Pair, []model.Pair) {
@@ -450,39 +518,64 @@ func (c *CalientTL1) Recover(ctx context.Context, desired map[model.Pair]struct{
 func (c *CalientTL1) ReadOpticalTelemetry(ctx context.Context) ([]OpticalPortTelemetry, error) {
 	c.mu.Lock()
 	defer c.unlock()
-	response, err := c.command(ctx, "RTRV-PORT;")
-	if err != nil {
-		return nil, err
+	logicals := make([]int, 0, len(c.options.PortMap))
+	for lp := range c.options.PortMap {
+		logicals = append(logicals, lp)
 	}
+	slices.Sort(logicals)
 	result := []OpticalPortTelemetry{}
 	telemetryPattern := regexp.MustCompile(`(?i)::([A-Za-z0-9_.-]+).*?(?:INPWR|INPUT_POWER)=(-?[0-9.]+).*?(?:OUTPWR|OUTPUT_POWER)=(-?[0-9.]+)`)
-	for _, line := range strings.Split(response, "\n") {
-		m := telemetryPattern.FindStringSubmatch(line)
-		if len(m) == 0 {
-			m = regexp.MustCompile(`(?i)PORT[=: ]+([A-Za-z0-9_.-]+).*?(?:INPWR|INPUT_POWER)=(-?[0-9.]+).*?(?:OUTPWR|OUTPUT_POWER)=(-?[0-9.]+)`).FindStringSubmatch(line)
+	for _, lp := range logicals {
+		devPort := c.options.PortMap[lp]
+		// Calibrated on CALIENT S320 FW 6.1-2a: RTRV-PORT-SUM::<port>; returns live INPWR/OUTPWR.
+		response, err := c.command(ctx, fmt.Sprintf("RTRV-PORT-SUM::%s;", devPort))
+		if err != nil {
+			return nil, err
 		}
-		if len(m) == 0 {
-			continue
-		}
-		logical := c.byDevice[m[1]]
-		in, _ := strconv.ParseFloat(m[2], 64)
-		out, _ := strconv.ParseFloat(m[3], 64)
-		item := OpticalPortTelemetry{Port: m[1], LogicalPort: logical, InputPowerDBm: in, OutputPowerDBm: out}
-		for _, kv := range strings.Split(line, ",") {
-			parts := strings.SplitN(strings.TrimSpace(kv), "=", 2)
-			if len(parts) != 2 {
+		for _, line := range strings.Split(response, "\n") {
+			if m := s320PortSumLineRe.FindStringSubmatch(line); len(m) == 4 {
+				inVal, errIn := strconv.ParseFloat(m[2], 64)
+				outVal, errOut := strconv.ParseFloat(m[3], 64)
+				item := OpticalPortTelemetry{Port: m[1], LogicalPort: c.byDevice[m[1]]}
+				if errIn == nil {
+					item.InputPowerDBm = inVal
+				}
+				if errOut == nil {
+					item.OutputPowerDBm = outVal
+				}
+				if errIn == nil && errOut == nil {
+					item.InsertionLossDB = inVal - outVal
+				}
+				result = append(result, item)
 				continue
 			}
-			switch strings.ToUpper(parts[0]) {
-			case "IL", "INSERTIONLOSS", "INSERTION_LOSS":
-				item.InsertionLossDB, _ = strconv.ParseFloat(parts[1], 64)
-			case "ALARM":
-				item.Alarm = parts[1]
-			case "STATE", "OPSTATE", "OPERATIONALSTATE":
-				item.OperationalState = parts[1]
+			m := telemetryPattern.FindStringSubmatch(line)
+			if len(m) == 0 {
+				m = regexp.MustCompile(`(?i)PORT[=: ]+([A-Za-z0-9_.-]+).*?(?:INPWR|INPUT_POWER)=(-?[0-9.]+).*?(?:OUTPWR|OUTPUT_POWER)=(-?[0-9.]+)`).FindStringSubmatch(line)
 			}
+			if len(m) == 0 {
+				continue
+			}
+			logical := c.byDevice[m[1]]
+			in, _ := strconv.ParseFloat(m[2], 64)
+			out, _ := strconv.ParseFloat(m[3], 64)
+			item := OpticalPortTelemetry{Port: m[1], LogicalPort: logical, InputPowerDBm: in, OutputPowerDBm: out}
+			for _, kv := range strings.Split(line, ",") {
+				parts := strings.SplitN(strings.TrimSpace(kv), "=", 2)
+				if len(parts) != 2 {
+					continue
+				}
+				switch strings.ToUpper(parts[0]) {
+				case "IL", "INSERTIONLOSS", "INSERTION_LOSS":
+					item.InsertionLossDB, _ = strconv.ParseFloat(parts[1], 64)
+				case "ALARM":
+					item.Alarm = parts[1]
+				case "STATE", "OPSTATE", "OPERATIONALSTATE":
+					item.OperationalState = parts[1]
+				}
+			}
+			result = append(result, item)
 		}
-		result = append(result, item)
 	}
 	return result, nil
 }
