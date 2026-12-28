@@ -3,8 +3,10 @@ package backend
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -228,5 +230,82 @@ func TestCalientTL1ParsesOfficialS320PresetListAndRejectsDeny(t *testing.T) {
 	}
 	if err := device.SavePreset(t.Context(), "bad"); err == nil {
 		t.Fatal("expected DENY error on SavePreset")
+	}
+}
+
+// TestLiveCalientTL1Optional exercises a real CALIENT TL1-RAW endpoint only when
+// CALIENT_LIVE_TARGET (e.g. "host:3082") and CALIENT_LIVE_PORTS ("1=p1,2=p2,3=p3,4=p4")
+// are explicitly set in the environment. Skips cleanly in all offline test runs.
+func TestLiveCalientTL1Optional(t *testing.T) {
+	target := os.Getenv("CALIENT_LIVE_TARGET")
+	if target == "" {
+		t.Skip("CALIENT_LIVE_TARGET not set; skipping live optical switch test")
+	}
+	portMap := map[int]string{}
+	for _, kv := range strings.Split(os.Getenv("CALIENT_LIVE_PORTS"), ",") {
+		parts := strings.SplitN(strings.TrimSpace(kv), "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		var id int
+		if _, err := fmt.Sscanf(parts[0], "%d", &id); err == nil {
+			portMap[id] = parts[1]
+		}
+	}
+	if len(portMap) < 4 {
+		t.Fatalf("CALIENT_LIVE_PORTS requires at least 4 logical ports, got %v", portMap)
+	}
+	dev, err := NewCalientTL1(t.Context(), CalientOptions{
+		Target:      target,
+		User:        os.Getenv("CALIENT_LIVE_USER"),
+		PasswordEnv: "CALIENT_LIVE_PASSWORD",
+		Timeout:     10 * time.Second,
+		Consistency: "STRICT_DEVICE",
+		Waveband:    "oband",
+		PortMap:     portMap,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dev.Close()
+	m0, err := dev.Read(t.Context())
+	if err != nil {
+		t.Fatalf("Read M0: %v", err)
+	}
+	tele, err := dev.ReadOpticalTelemetry(t.Context())
+	if err != nil {
+		t.Fatalf("ReadOpticalTelemetry: %v", err)
+	}
+	m1 := map[model.Pair]struct{}{
+		{Ingress: 1, Egress: 4}: {}, {Ingress: 4, Egress: 1}: {},
+		{Ingress: 3, Egress: 2}: {}, {Ingress: 2, Egress: 3}: {},
+	}
+	t1, err := dev.Apply(t.Context(), m0, m1, "DELTA", "NATIVE_BATCH", 0)
+	if err != nil {
+		t.Fatalf("Apply M0->M1: %v", err)
+	}
+	t2, err := dev.Apply(t.Context(), m1, m0, "DELTA", "NATIVE_BATCH", 0)
+	if err != nil {
+		t.Fatalf("Apply M1->M0: %v", err)
+	}
+	st, obs, err := dev.Reconcile(t.Context(), m0)
+	if err != nil {
+		t.Fatalf("Reconcile: %v", err)
+	}
+	if st.DriftCount != 0 || len(obs) != len(m0) {
+		t.Fatalf("unexpected reconcile state=%+v obs=%d", st, len(obs))
+	}
+	if outPath := os.Getenv("CALIENT_LIVE_OUT"); outPath != "" {
+		payload, _ := json.MarshalIndent(map[string]any{
+			"status":          "PASS",
+			"initial_pairs":   len(m0),
+			"telemetry":       tele,
+			"apply_m0_to_m1":  t1,
+			"apply_m1_to_m0":  t2,
+			"reconcile_state": st,
+			"reconcile_pairs": len(obs),
+			"verified_utc":    time.Now().UTC().Format(time.RFC3339),
+		}, "", "  ")
+		_ = os.WriteFile(outPath, payload, 0600)
 	}
 }
