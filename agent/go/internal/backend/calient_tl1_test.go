@@ -126,6 +126,10 @@ func (m *calientMock) handle(conn net.Conn) {
 			}
 			continue
 		}
+		if strings.Contains(upper, "RTRV-STATUS-BULK") {
+			fmt.Fprint(conn, "M 0 COMPLD\r\n   \"STATUS=Completed\"\r\n;")
+			continue
+		}
 		if strings.Contains(upper, "DLT-CRS-BULK") || strings.Contains(upper, "ENT-CRS-BULK") {
 			m.mu.Lock()
 			if m.bulkBusy > 0 {
@@ -135,7 +139,7 @@ func (m *calientMock) handle(conn net.Conn) {
 				continue
 			}
 			body := strings.TrimSuffix(strings.TrimSpace(command[strings.Index(command, "::")+2:]), ";")
-			for _, pair := range strings.Split(body, ",") {
+			for _, pair := range strings.Split(body, "&") {
 				if strings.Contains(upper, "DLT-CRS-BULK") {
 					delete(m.entries, pair)
 				} else {
@@ -532,7 +536,7 @@ func TestCalientTL1BatchModesAndBusyRetry(t *testing.T) {
 	mock.mu.Lock()
 	commands := strings.Join(mock.commands, "")
 	mock.mu.Unlock()
-	if !strings.Contains(commands, "DLT-CRS-BULK::") || !strings.Contains(commands, "ENT-CRS-BULK::") || strings.Contains(commands, ",,,YES") {
+	if !strings.Contains(commands, "DLT-CRS-BULK::") || !strings.Contains(commands, "ENT-CRS-BULK::2.4.1-2.4.2&2.4.3-2.4.4;") || !strings.Contains(commands, "RTRV-STATUS-BULK::;") || strings.Contains(commands, ",,,YES") {
 		t.Fatalf("bulk commands = %q", commands)
 	}
 }

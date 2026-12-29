@@ -386,9 +386,48 @@ func (c *CalientTL1) bulkConnectionList(pairs []model.Pair) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		items = append(items, a+"-"+b)
+		sep := "-"
+		if !connection.twoWay {
+			sep = ">"
+		}
+		items = append(items, a+sep+b)
 	}
-	return strings.Join(items, ","), nil
+	// On S320 FW 6.1-2a, TL1 AID lists in DLT-CRS-BULK / ENT-CRS-BULK use '&' delimiters.
+	return strings.Join(items, "&"), nil
+}
+
+func (c *CalientTL1) pollBulkStatus(ctx context.Context, timeout time.Duration) error {
+	if timeout <= 0 {
+		timeout = c.options.Timeout
+	}
+	pollCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	for {
+		response, err := c.command(pollCtx, "RTRV-STATUS-BULK::;")
+		if err == nil {
+			upper := strings.ToUpper(response)
+			if strings.Contains(upper, "COMPLETED") || strings.Contains(upper, "IDLE") {
+				return nil
+			}
+		}
+		if pollCtx.Err() != nil {
+			if err != nil {
+				return fmt.Errorf("CALIENT bulk status polling timed out: %w", err)
+			}
+			return fmt.Errorf("CALIENT bulk status polling timed out")
+		}
+		wait := c.options.OpticalSettlePollInterval
+		if wait <= 0 {
+			wait = 100 * time.Millisecond
+		}
+		timer := time.NewTimer(wait)
+		select {
+		case <-timer.C:
+		case <-pollCtx.Done():
+			timer.Stop()
+			return fmt.Errorf("CALIENT bulk status polling timed out: %w", pollCtx.Err())
+		}
+	}
 }
 
 func (c *CalientTL1) commandBusyRetry(ctx context.Context, command string) (string, int, error) {
@@ -473,6 +512,9 @@ func (c *CalientTL1) writePairsBulk(ctx context.Context, previous map[model.Pair
 		if err != nil {
 			return err
 		}
+		if err := c.pollBulkStatus(ctx, c.options.Timeout); err != nil {
+			return err
+		}
 		expected := maps.Clone(previous)
 		for _, p := range del {
 			delete(expected, p)
@@ -496,6 +538,9 @@ func (c *CalientTL1) writePairsBulk(ctx context.Context, previous map[model.Pair
 		t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
 		t.InstallCommitUS = t.InstallCommitNS / 1000
 		if err != nil {
+			return err
+		}
+		if err := c.pollBulkStatus(ctx, c.options.Timeout); err != nil {
 			return err
 		}
 		expected := maps.Clone(previous)
