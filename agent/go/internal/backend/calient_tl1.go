@@ -799,6 +799,20 @@ func (c *CalientTL1) verifyOpticalPower(ctx context.Context, target map[model.Pa
 			if err := c.writeConnection(ctx, a, b, connection.twoWay, true, t); err != nil {
 				return fmt.Errorf("CALIENT autofocus retry install for port %s: %w", failedPort, err)
 			}
+			if c.options.WaitOpticalSettle {
+				retryTarget := map[model.Pair]struct{}{connection.pair: {}}
+				if connection.twoWay {
+					retryTarget[model.Pair{Ingress: connection.pair.Egress, Egress: connection.pair.Ingress}] = struct{}{}
+				}
+				settleStart := time.Now()
+				if err := c.waitOpticalSettle(ctx, retryTarget); err != nil {
+					return fmt.Errorf("CALIENT autofocus retry settle for port %s: %w", failedPort, err)
+				}
+				settleElapsed := uint64(time.Since(settleStart))
+				t.ReadbackUS += settleElapsed / 1000
+				t.ProgrammingTotalNS += settleElapsed
+				t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
+			}
 			started := time.Now()
 			timer := time.NewTimer(c.options.AutofocusRetryDelay)
 			select {
@@ -1065,7 +1079,8 @@ func (c *CalientTL1) recallTemplateLocked(ctx context.Context, templateName stri
 			return err
 		}
 		upper := strings.ToUpper(response)
-		if strings.Contains(upper, "COMPLETED") || (strings.Contains(upper, "COMPLD") && !strings.Contains(upper, "INPROGRESS")) {
+		if !strings.Contains(upper, "IN PROGRESS") && !strings.Contains(upper, "INPROGRESS") &&
+			(strings.Contains(upper, "COMPLETED") || strings.Contains(upper, "IDLE")) {
 			return nil
 		}
 		if time.Now().After(deadline) {

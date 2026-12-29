@@ -119,10 +119,10 @@ func (m *calientMock) handle(conn net.Conn) {
 			if m.recallPolls > 0 {
 				m.recallPolls--
 				m.mu.Unlock()
-				fmt.Fprint(conn, "INPROGRESS;")
+				fmt.Fprint(conn, "M  0 COMPLD\r\n   \"STATUS=In Progress\"\r\n;")
 			} else {
 				m.mu.Unlock()
-				fmt.Fprint(conn, "Completed;")
+				fmt.Fprint(conn, "M  0 COMPLD\r\n   \"STATUS=Completed\"\r\n;")
 			}
 			continue
 		}
@@ -587,8 +587,8 @@ func TestCalientTL1RecallTemplate(t *testing.T) {
 	mock.mu.Lock()
 	defer mock.mu.Unlock()
 	joined := strings.Join(mock.commands, "")
-	if !strings.Contains(joined, "OPR-CRSSET-RECALL::nightly;") || !strings.Contains(joined, "RTRV-SAVERECALL;") {
-		t.Fatalf("commands = %q", joined)
+	if !strings.Contains(joined, "OPR-CRSSET-RECALL::nightly;") || strings.Count(joined, "RTRV-SAVERECALL;") < 2 {
+		t.Fatalf("expected OPR-CRSSET-RECALL and >=2 RTRV-SAVERECALL polls across 'In Progress', commands = %q", joined)
 	}
 }
 
