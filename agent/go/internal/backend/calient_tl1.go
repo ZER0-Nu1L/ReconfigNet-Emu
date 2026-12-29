@@ -43,11 +43,22 @@ type CalientOptions struct {
 	MaxAutofocusRetries int
 	// AutofocusRetryDelay is the wait after reinstalling and defaults to 100 ms.
 	AutofocusRetryDelay time.Duration
+
+	// WaitOpticalSettle waits for every newly programmed connection to report
+	// OC=OK before optical power verification begins.
+	WaitOpticalSettle         bool
+	OpticalSettleTimeout      time.Duration
+	OpticalSettlePollInterval time.Duration
+
+	// BatchMode selects serial, native bulk, or automatic bulk programming.
+	// The empty value is retained as an alias for serial.
+	BatchMode string
 }
 
 // CalientTL1Options is retained as a descriptive alias for callers that name
 // options after the concrete backend.
 type CalientTL1Options = CalientOptions
+type CalientTL1Backend = CalientTL1
 
 type CalientTL1 struct {
 	mu        sync.Mutex
@@ -79,6 +90,17 @@ func NewCalientTL1(ctx context.Context, options CalientOptions) (*CalientTL1, er
 		if options.AutofocusRetryDelay <= 0 {
 			options.AutofocusRetryDelay = 100 * time.Millisecond
 		}
+	}
+	if options.WaitOpticalSettle {
+		if options.OpticalSettleTimeout <= 0 {
+			options.OpticalSettleTimeout = 5 * time.Second
+		}
+		if options.OpticalSettlePollInterval <= 0 {
+			options.OpticalSettlePollInterval = 100 * time.Millisecond
+		}
+	}
+	if options.BatchMode != "" && options.BatchMode != "serial" && options.BatchMode != "bulk" && options.BatchMode != "auto" {
+		return nil, fmt.Errorf("invalid CALIENT BatchMode %q", options.BatchMode)
 	}
 	if options.Password == "" && options.PasswordEnv != "" {
 		options.Password = os.Getenv(options.PasswordEnv)
@@ -183,7 +205,9 @@ func (c *CalientTL1) command(ctx context.Context, command string) (string, error
 		// Skip autonomous broadcast messages (e.g., "A 22 REPT MSG ... ;")
 		// that do not contain a command completion status.
 		if !strings.Contains(upper, "COMPLD") && !strings.Contains(upper, "DENY") &&
-			!strings.Contains(upper, "CRSSET::") && !strings.Contains(upper, "PORT::") {
+			!strings.Contains(upper, "CRSSET::") && !strings.Contains(upper, "SAVERECALL") &&
+			!strings.Contains(upper, "INPROGRESS") && !strings.Contains(upper, "COMPLETED") &&
+			!strings.Contains(upper, "PORT::") {
 			continue
 		}
 		response.WriteString(chunk)
@@ -208,6 +232,7 @@ var (
 	pairPattern       = regexp.MustCompile(`([A-Za-z0-9_.-]+)\s*(?:>|-)\s*([A-Za-z0-9_.-]+)`)
 	s320CRSLineRe     = regexp.MustCompile(`SRCPORT=([A-Za-z0-9_.-]+),DSTPORT=([A-Za-z0-9_.-]+)`)
 	s320PortSumLineRe = regexp.MustCompile(`"([A-Za-z0-9_.-]+):[^"]*INPWR=([^,"]+),OUTPWR=([^,"]+)`)
+	ocStatusRe        = regexp.MustCompile(`(?i)\bOC=([A-Za-z0-9_-]+)`)
 )
 
 func (c *CalientTL1) parseCrossConnections(response string) (map[model.Pair]struct{}, error) {
@@ -342,6 +367,151 @@ func (c *CalientTL1) writePairs(ctx context.Context, pairs []model.Pair, add boo
 	return nil
 }
 
+func (c *CalientTL1) useBulk(pairCount int) bool {
+	switch c.options.BatchMode {
+	case "bulk":
+		return pairCount > 0
+	case "auto":
+		return pairCount >= 4
+	default:
+		return false
+	}
+}
+
+func (c *CalientTL1) bulkConnectionList(pairs []model.Pair) (string, error) {
+	connections := groupCalientPairs(pairs)
+	items := make([]string, 0, len(connections))
+	for _, connection := range connections {
+		a, b, err := c.devicePair(connection.pair)
+		if err != nil {
+			return "", err
+		}
+		items = append(items, a+"-"+b)
+	}
+	return strings.Join(items, ","), nil
+}
+
+func (c *CalientTL1) commandBusyRetry(ctx context.Context, command string) (string, int, error) {
+	deadline := time.Now().Add(c.options.Timeout)
+	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+		deadline = d
+	}
+	attempts := 0
+	for {
+		attempts++
+		response, err := c.command(ctx, command)
+		if err == nil {
+			return response, attempts, nil
+		}
+		upper := strings.ToUpper(err.Error() + " " + response)
+		if !strings.Contains(upper, "SROF") || !strings.Contains(upper, "N0029") {
+			return response, attempts, err
+		}
+		if time.Now().After(deadline) {
+			return response, attempts, fmt.Errorf("CALIENT busy retry timeout for %s: %w", strings.TrimSuffix(command, ";"), err)
+		}
+		wait := c.options.OpticalSettlePollInterval
+		if wait <= 0 {
+			wait = 100 * time.Millisecond
+		}
+		timer := time.NewTimer(wait)
+		select {
+		case <-timer.C:
+		case <-ctx.Done():
+			timer.Stop()
+			return response, attempts, ctx.Err()
+		}
+	}
+}
+
+func (c *CalientTL1) pollCrossConnections(ctx context.Context, expected map[model.Pair]struct{}, timeout time.Duration) error {
+	if timeout <= 0 {
+		timeout = c.options.Timeout
+	}
+	pollCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	for {
+		observed, err := c.readLocked(pollCtx)
+		if err == nil && maps.Equal(observed, expected) {
+			return nil
+		}
+		if pollCtx.Err() != nil {
+			if err != nil {
+				return fmt.Errorf("CALIENT bulk cross-connect polling timed out: %w", err)
+			}
+			return fmt.Errorf("CALIENT bulk cross-connect polling timed out")
+		}
+		wait := c.options.OpticalSettlePollInterval
+		if wait <= 0 {
+			wait = 100 * time.Millisecond
+		}
+		timer := time.NewTimer(wait)
+		select {
+		case <-timer.C:
+		case <-pollCtx.Done():
+			timer.Stop()
+			return fmt.Errorf("CALIENT bulk cross-connect polling timed out: %w", pollCtx.Err())
+		}
+	}
+}
+
+func (c *CalientTL1) writePairsBulk(ctx context.Context, previous map[model.Pair]struct{}, del, add []model.Pair, t *Timing) error {
+	if len(del) > 0 {
+		list, err := c.bulkConnectionList(del)
+		if err != nil {
+			return err
+		}
+		cmd := fmt.Sprintf("DLT-CRS-BULK::%s;", list)
+		started := time.Now()
+		_, attempts, err := c.commandBusyRetry(ctx, cmd)
+		elapsed := uint64(time.Since(started))
+		t.DeviceWriteRequests += uint32(attempts)
+		t.ProgrammingTotalNS += elapsed
+		t.DeleteCommitNS += elapsed
+		t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
+		t.DeleteCommitUS = t.DeleteCommitNS / 1000
+		if err != nil {
+			return err
+		}
+		expected := maps.Clone(previous)
+		for _, p := range del {
+			delete(expected, p)
+		}
+		if err := c.pollCrossConnections(ctx, expected, c.options.Timeout); err != nil {
+			return err
+		}
+	}
+	if len(add) > 0 {
+		list, err := c.bulkConnectionList(add)
+		if err != nil {
+			return err
+		}
+		cmd := fmt.Sprintf("ENT-CRS-BULK::%s;", list)
+		started := time.Now()
+		_, attempts, err := c.commandBusyRetry(ctx, cmd)
+		elapsed := uint64(time.Since(started))
+		t.DeviceWriteRequests += uint32(attempts)
+		t.ProgrammingTotalNS += elapsed
+		t.InstallCommitNS += elapsed
+		t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
+		t.InstallCommitUS = t.InstallCommitNS / 1000
+		if err != nil {
+			return err
+		}
+		expected := maps.Clone(previous)
+		for _, p := range del {
+			delete(expected, p)
+		}
+		for _, p := range add {
+			expected[p] = struct{}{}
+		}
+		if err := c.pollCrossConnections(ctx, expected, c.options.Timeout); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (c *CalientTL1) writeConnection(ctx context.Context, a, b string, twoWay, add bool, t *Timing) error {
 	connType, sep := "1way", ">"
 	if twoWay {
@@ -396,9 +566,89 @@ func deltaPairs(previous, target map[model.Pair]struct{}, full bool) ([]model.Pa
 	return del, add
 }
 
+func (c *CalientTL1) waitOpticalSettle(ctx context.Context, target map[model.Pair]struct{}) error {
+	timeout := c.options.OpticalSettleTimeout
+	if timeout <= 0 {
+		timeout = 5 * time.Second
+	}
+	pollCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	for {
+		response, err := c.command(pollCtx, "RTRV-CRS;")
+		if err == nil && calientConnectionsSettled(c, response, target) {
+			return nil
+		}
+		if pollCtx.Err() != nil {
+			c.state.CacheStatus = "UNKNOWN"
+			if err != nil {
+				return fmt.Errorf("CALIENT optical settle timeout: %w", err)
+			}
+			return fmt.Errorf("CALIENT optical settle timeout waiting for OC=OK")
+		}
+		interval := c.options.OpticalSettlePollInterval
+		if interval <= 0 {
+			interval = 100 * time.Millisecond
+		}
+		timer := time.NewTimer(interval)
+		select {
+		case <-timer.C:
+		case <-pollCtx.Done():
+			timer.Stop()
+			c.state.CacheStatus = "UNKNOWN"
+			return fmt.Errorf("CALIENT optical settle timeout waiting for OC=OK: %w", pollCtx.Err())
+		}
+	}
+}
+
+func calientConnectionsSettled(c *CalientTL1, response string, target map[model.Pair]struct{}) bool {
+	statuses := make(map[model.Pair]string)
+	for _, rawLine := range strings.Split(response, "\n") {
+		line := strings.TrimSpace(rawLine)
+		statusMatch := ocStatusRe.FindStringSubmatch(line)
+		if len(statusMatch) != 2 {
+			continue
+		}
+		status := strings.ToUpper(statusMatch[1])
+		if m := s320CRSLineRe.FindStringSubmatch(line); len(m) == 3 {
+			a, oka := c.byDevice[m[1]]
+			b, okb := c.byDevice[m[2]]
+			if oka && okb {
+				p := model.Pair{Ingress: uint32(a), Egress: uint32(b)}
+				statuses[p] = status
+				if strings.Contains(strings.ToUpper(line), "CONNTYPE=2WAY") || strings.Contains(strings.ToUpper(line), "CONNTYPE=BI") {
+					statuses[model.Pair{Ingress: uint32(b), Egress: uint32(a)}] = status
+				}
+			}
+			continue
+		}
+		if m := pairPattern.FindStringSubmatch(line); len(m) == 3 {
+			a, oka := c.byDevice[m[1]]
+			b, okb := c.byDevice[m[2]]
+			if oka && okb {
+				p := model.Pair{Ingress: uint32(a), Egress: uint32(b)}
+				statuses[p] = status
+				if strings.Contains(strings.ToUpper(line), "2WAY") || strings.Contains(strings.ToUpper(line), "BI") {
+					statuses[model.Pair{Ingress: uint32(b), Egress: uint32(a)}] = status
+				}
+			}
+		}
+	}
+	for pair := range target {
+		if statuses[pair] != "OK" {
+			return false
+		}
+	}
+	return true
+}
+
 // parseCalientPortPower reads the quoted S320 port record. Zero dBm is a valid
 // reading. Missing fields, NONE, and non-finite values indicate no reading.
 func parseCalientPortPower(response, devPort string) (hasValidOutPower bool, outPowerDBm, inPowerDBm float64) {
+	hasValidOutPower, outPowerDBm, inPowerDBm, _, _ = parseCalientPortPowerStatus(response, devPort)
+	return hasValidOutPower, outPowerDBm, inPowerDBm
+}
+
+func parseCalientPortPowerStatus(response, devPort string) (hasValidOutPower bool, outPowerDBm, inPowerDBm float64, hasValidInPower bool, outIsNone bool) {
 	prefix := `"` + devPort + ":"
 	for line := range strings.SplitSeq(response, "\n") {
 		fields, ok := strings.CutPrefix(strings.TrimSpace(line), prefix)
@@ -408,20 +658,26 @@ func parseCalientPortPower(response, devPort string) (hasValidOutPower bool, out
 		fields, _, _ = strings.Cut(fields, `"`)
 		for field := range strings.SplitSeq(fields, ",") {
 			key, raw, _ := strings.Cut(field, "=")
+			key = strings.ToUpper(strings.TrimSpace(key))
+			raw = strings.TrimSpace(raw)
+			if key == "OUTPWR" && strings.EqualFold(raw, "NONE") {
+				outIsNone = true
+				continue
+			}
 			value, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
 			if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
 				continue
 			}
-			switch strings.ToUpper(strings.TrimSpace(key)) {
+			switch key {
 			case "INPWR":
-				inPowerDBm = value
+				inPowerDBm, hasValidInPower = value, true
 			case "OUTPWR":
 				outPowerDBm, hasValidOutPower = value, true
 			}
 		}
-		return hasValidOutPower, outPowerDBm, inPowerDBm
+		return hasValidOutPower, outPowerDBm, inPowerDBm, hasValidInPower, outIsNone
 	}
-	return false, 0, 0
+	return false, 0, 0, false, outIsNone
 }
 
 func (c *CalientTL1) verifyOpticalPower(ctx context.Context, target map[model.Pair]struct{}, t *Timing) error {
@@ -431,31 +687,59 @@ func (c *CalientTL1) verifyOpticalPower(ctx context.Context, target map[model.Pa
 		if err != nil {
 			return err
 		}
-		ports := []string{a}
+		type powerCheck struct{ source, destination string }
+		checks := []powerCheck{{source: a, destination: a}}
 		if connection.twoWay {
-			ports = append(ports, b)
+			checks[0] = powerCheck{source: b, destination: a}
+			checks = append(checks, powerCheck{source: a, destination: b})
+		} else {
+			checks[0] = powerCheck{source: a, destination: b}
 		}
 		for retries := 0; ; retries++ {
-			failedPort := ""
-			for _, port := range ports {
+			failedPort, failedSource := "", ""
+			failedOutNone, sourceInputValid, sourceInputNone := false, false, false
+			inputValid := make(map[string]bool, len(checks))
+			inputNone := make(map[string]bool, len(checks))
+			for _, check := range checks {
 				if err := ctx.Err(); err != nil {
 					return err
 				}
 				started := time.Now()
-				response, err := c.command(ctx, fmt.Sprintf("RTRV-PORT-SUM::%s;", port))
+				response, err := c.command(ctx, fmt.Sprintf("RTRV-PORT-SUM::%s;", check.destination))
 				elapsed := uint64(time.Since(started))
 				t.ReadbackUS += elapsed / 1000
 				t.ProgrammingTotalNS += elapsed
 				t.ProgrammingTotalUS = t.ProgrammingTotalNS / 1000
 				if err != nil {
-					return fmt.Errorf("CALIENT port %s power readback: %w", port, err)
+					return fmt.Errorf("CALIENT port %s power readback: %w", check.destination, err)
 				}
-				if valid, _, _ := parseCalientPortPower(response, port); !valid && failedPort == "" {
-					failedPort = port
+				valid, _, _, inValid, outNone := parseCalientPortPowerStatus(response, check.destination)
+				inputValid[check.destination] = inValid
+				inputNone[check.destination] = !inValid
+				if !valid && failedPort == "" {
+					failedPort, failedSource, failedOutNone = check.destination, check.source, outNone
 				}
 			}
 			if failedPort == "" {
 				break
+			}
+			if valid, ok := inputValid[failedSource]; ok {
+				sourceInputValid = valid
+			} else {
+				sourceResponse, err := c.command(ctx, fmt.Sprintf("RTRV-PORT-SUM::%s;", failedSource))
+				if err != nil {
+					return fmt.Errorf("CALIENT source port %s power readback: %w", failedSource, err)
+				}
+				_, _, _, sourceInputValid, sourceInputNone = parseCalientPortPowerStatus(sourceResponse, failedSource)
+			}
+			if _, ok := inputNone[failedSource]; ok {
+				sourceInputNone = !sourceInputValid
+			}
+			if !sourceInputValid {
+				if failedOutNone || sourceInputNone {
+					return fmt.Errorf("CALIENT port %s has OUTPWR=NONE and source port %s has INPWR=NONE or missing, refusing autofocus retry", failedPort, failedSource)
+				}
+				return fmt.Errorf("CALIENT port %s has no valid output and source port %s has no valid INPWR, refusing autofocus retry", failedPort, failedSource)
 			}
 			if retries == c.options.MaxAutofocusRetries {
 				return fmt.Errorf("CALIENT port %s has no valid output power (OUTPWR=NONE, missing, or invalid) after %d autofocus retries", failedPort, retries)
@@ -514,13 +798,20 @@ func (c *CalientTL1) applyGap(ctx context.Context, previous, target map[model.Pa
 	t.ActiveEntries = uint32(len(target))
 	t.RequestedGapNS = gapNS
 	t.RequestedGapUS = gapNS / 1000
-	if err := c.writePairs(ctx, del, false, &t); err != nil {
-		c.state.CacheStatus = "UNKNOWN"
-		return t, err
-	}
-	if err := c.writePairs(ctx, add, true, &t); err != nil {
-		c.state.CacheStatus = "UNKNOWN"
-		return t, err
+	if c.useBulk(len(del) + len(add)) {
+		if err := c.writePairsBulk(ctx, previous, del, add, &t); err != nil {
+			c.state.CacheStatus = "UNKNOWN"
+			return t, err
+		}
+	} else {
+		if err := c.writePairs(ctx, del, false, &t); err != nil {
+			c.state.CacheStatus = "UNKNOWN"
+			return t, err
+		}
+		if err := c.writePairs(ctx, add, true, &t); err != nil {
+			c.state.CacheStatus = "UNKNOWN"
+			return t, err
+		}
 	}
 	if gapNS > 0 {
 		start := time.Now()
@@ -553,6 +844,12 @@ func (c *CalientTL1) applyGap(ctx context.Context, previous, target map[model.Pa
 		t.WriteVerification = "HARDWARE_READBACK"
 	} else {
 		t.WriteVerification = "ACK"
+	}
+	if c.options.WaitOpticalSettle && len(target) > 0 {
+		if err := c.waitOpticalSettle(ctx, target); err != nil {
+			c.state.CacheStatus = "UNKNOWN"
+			return t, err
+		}
 	}
 	if verifyPower {
 		if err := c.verifyOpticalPower(ctx, target, &t); err != nil {
@@ -705,41 +1002,72 @@ func (c *CalientTL1) SavePreset(ctx context.Context, name string) error {
 	_, err := c.command(ctx, fmt.Sprintf("OPR-CRSSET-SAVE::%s;", name))
 	return err
 }
-func (c *CalientTL1) RecallPreset(ctx context.Context, name string) (Timing, error) {
-	c.mu.Lock()
-	defer c.unlock()
-	t := Timing{Strategy: "PRESET", Transport: "NATIVE_BATCH"}
-	if name == "" {
-		return t, fmt.Errorf("preset name is required")
+
+func (c *CalientTL1) recallTemplateLocked(ctx context.Context, templateName string) error {
+	if templateName == "" {
+		return fmt.Errorf("template name is required")
 	}
-	if _, err := c.command(ctx, fmt.Sprintf("OPR-CRSSET-RECALL::%s;", name)); err != nil {
-		return t, err
+	if _, _, err := c.commandBusyRetry(ctx, fmt.Sprintf("OPR-CRSSET-RECALL::%s;", templateName)); err != nil {
+		return err
 	}
-	start := time.Now()
-	var response string
-	var err error
-	for attempt := 0; attempt < 20; attempt++ {
-		response, err = c.command(ctx, "RTRV-SAVERECALL;")
+	deadline := time.Now().Add(c.options.Timeout)
+	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+		deadline = d
+	}
+	for {
+		response, _, err := c.commandBusyRetry(ctx, "RTRV-SAVERECALL;")
 		if err != nil {
-			return t, err
+			return err
 		}
-		if !strings.Contains(strings.ToUpper(response), "INPROGRESS") {
-			break
+		upper := strings.ToUpper(response)
+		if strings.Contains(upper, "COMPLETED") || (strings.Contains(upper, "COMPLD") && !strings.Contains(upper, "INPROGRESS")) {
+			return nil
 		}
-		timer := time.NewTimer(50 * time.Millisecond)
+		if time.Now().After(deadline) {
+			return fmt.Errorf("template recall did not complete before timeout")
+		}
+		wait := c.options.OpticalSettlePollInterval
+		if wait <= 0 {
+			wait = 50 * time.Millisecond
+		}
+		timer := time.NewTimer(wait)
 		select {
 		case <-timer.C:
 		case <-ctx.Done():
 			timer.Stop()
-			return t, ctx.Err()
-		}
-		if attempt == 19 {
-			return t, fmt.Errorf("preset recall did not complete")
+			return ctx.Err()
 		}
 	}
+}
+
+// RecallTemplate applies a pre-saved CALIENT cross-connect template and waits
+// until RTRV-SAVERECALL reports completion.
+func (c *CalientTL1) RecallTemplate(ctx context.Context, templateName string) error {
+	c.mu.Lock()
+	defer c.unlock()
+	if err := c.recallTemplateLocked(ctx, templateName); err != nil {
+		c.state.CacheStatus = "UNKNOWN"
+		return err
+	}
+	observed, err := c.readLocked(ctx)
+	if err != nil {
+		return err
+	}
+	c.entries = observed
+	c.state.Generation++
+	c.state.CacheStatus = "READY"
+	return nil
+}
+
+func (c *CalientTL1) RecallPreset(ctx context.Context, name string) (Timing, error) {
+	c.mu.Lock()
+	defer c.unlock()
+	t := Timing{Strategy: "PRESET", Transport: "NATIVE_BATCH"}
+	start := time.Now()
+	err := c.recallTemplateLocked(ctx, name)
 	t.ReadbackUS = uint64(time.Since(start).Microseconds())
-	if strings.TrimSpace(response) == "" {
-		return t, fmt.Errorf("empty preset recall completion")
+	if err != nil {
+		return t, err
 	}
 	observed, err := c.readLocked(ctx)
 	if err == nil {

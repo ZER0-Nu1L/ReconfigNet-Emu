@@ -93,6 +93,10 @@ func run(configPath string, diagnostic bool, tuning runtimeOptions) error {
 			Target: b.Target, User: b.User, Password: b.Password, PasswordEnv: b.PasswordEnv,
 			PortMap: b.PortMap, Timeout: time.Duration(b.TimeoutSeconds * float64(time.Second)),
 			OwnershipLockFile: b.OwnershipLockFile, Consistency: b.Consistency, Waveband: b.Waveband,
+			WaitOpticalSettle:         b.WaitOpticalSettle,
+			OpticalSettleTimeout:      time.Duration(b.OpticalSettleTimeoutSeconds * float64(time.Second)),
+			OpticalSettlePollInterval: time.Duration(b.OpticalSettlePollIntervalMS * float64(time.Millisecond)),
+			BatchMode:                 b.BatchMode,
 		})
 	} else if loaded.SiPhStub != nil {
 		deviceBackend, err = backend.NewSiPhStub(ctx, loaded.SiPhStub.Reason)

@@ -55,17 +55,21 @@ type DirectBFRT struct {
 }
 
 type CalientTL1 struct {
-	Type              string         `json:"type"`
-	Target            string         `json:"target"`
-	User              string         `json:"user"`
-	Password          string         `json:"password"`
-	PasswordEnv       string         `json:"password_env"`
-	PortMap           map[int]string `json:"logical_to_device"`
-	TimeoutSeconds    float64        `json:"timeout_seconds"`
-	OwnershipLockFile string         `json:"ownership_lock_file"`
-	Consistency       string         `json:"consistency"`
-	ConsistencyMode   string         `json:"consistency_mode"`
-	Waveband          string         `json:"waveband"`
+	Type                        string         `json:"type"`
+	Target                      string         `json:"target"`
+	User                        string         `json:"user"`
+	Password                    string         `json:"password"`
+	PasswordEnv                 string         `json:"password_env"`
+	PortMap                     map[int]string `json:"logical_to_device"`
+	TimeoutSeconds              float64        `json:"timeout_seconds"`
+	OwnershipLockFile           string         `json:"ownership_lock_file"`
+	Consistency                 string         `json:"consistency"`
+	ConsistencyMode             string         `json:"consistency_mode"`
+	Waveband                    string         `json:"waveband"`
+	WaitOpticalSettle           bool           `json:"wait_optical_settle"`
+	OpticalSettleTimeoutSeconds float64        `json:"optical_settle_timeout_seconds"`
+	OpticalSettlePollIntervalMS float64        `json:"optical_settle_poll_interval_ms"`
+	BatchMode                   string         `json:"batch_mode"`
 }
 
 type SiPhStub struct {

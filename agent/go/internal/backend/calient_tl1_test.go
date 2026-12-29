@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net"
 	"os"
 	"slices"
@@ -23,6 +24,10 @@ type calientMock struct {
 	commands    []string
 	drop        bool
 	outputPower func(port string, commands []string) string
+	inputPower  func(port string, commands []string) string
+	crsSequence []string
+	bulkBusy    int
+	recallPolls int
 }
 
 func newCalientMock(t *testing.T) *calientMock {
@@ -66,6 +71,15 @@ func (m *calientMock) handle(conn net.Conn) {
 		}
 		if strings.Contains(upper, "RTRV-CRS") {
 			m.mu.Lock()
+			if len(m.crsSequence) > 0 {
+				response := m.crsSequence[0]
+				m.crsSequence = m.crsSequence[1:]
+				m.mu.Unlock()
+				fmt.Fprint(conn, response)
+				continue
+			}
+			m.mu.Unlock()
+			m.mu.Lock()
 			items := make([]string, 0, len(m.entries))
 			for pair := range m.entries {
 				items = append(items, pair)
@@ -74,7 +88,7 @@ func (m *calientMock) handle(conn net.Conn) {
 			if len(items) == 0 {
 				fmt.Fprint(conn, "COMPLD;")
 			} else {
-				fmt.Fprintf(conn, "2WAY::%s COMPLD;", strings.Join(items, " 2WAY::"))
+				fmt.Fprintf(conn, "2WAY::%s COMPLD;", strings.Join(items, "\n2WAY::"))
 			}
 			continue
 		}
@@ -85,7 +99,11 @@ func (m *calientMock) handle(conn net.Conn) {
 				port = strings.TrimSuffix(port, ";")
 				out := m.outputPower(port, m.commands)
 				m.mu.Unlock()
-				fmt.Fprintf(conn, "M  0 COMPLD\r\n   \"%s:INPWR=-1.0,OUTPWR=%s\"\r\n;", port, out)
+				in := "-1.0"
+				if m.inputPower != nil {
+					in = m.inputPower(port, m.commands)
+				}
+				fmt.Fprintf(conn, "M  0 COMPLD\r\n   \"%s:INPWR=%s,OUTPWR=%s\"\r\n;", port, in, out)
 				continue
 			}
 			m.mu.Unlock()
@@ -97,6 +115,34 @@ func (m *calientMock) handle(conn net.Conn) {
 			continue
 		}
 		if strings.Contains(upper, "RTRV-SAVERECALL") {
+			m.mu.Lock()
+			if m.recallPolls > 0 {
+				m.recallPolls--
+				m.mu.Unlock()
+				fmt.Fprint(conn, "INPROGRESS;")
+			} else {
+				m.mu.Unlock()
+				fmt.Fprint(conn, "Completed;")
+			}
+			continue
+		}
+		if strings.Contains(upper, "DLT-CRS-BULK") || strings.Contains(upper, "ENT-CRS-BULK") {
+			m.mu.Lock()
+			if m.bulkBusy > 0 {
+				m.bulkBusy--
+				m.mu.Unlock()
+				fmt.Fprint(conn, "M 0 DENY SROF N0029;")
+				continue
+			}
+			body := strings.TrimSuffix(strings.TrimSpace(command[strings.Index(command, "::")+2:]), ";")
+			for _, pair := range strings.Split(body, ",") {
+				if strings.Contains(upper, "DLT-CRS-BULK") {
+					delete(m.entries, pair)
+				} else {
+					m.entries[pair] = true
+				}
+			}
+			m.mu.Unlock()
 			fmt.Fprint(conn, "COMPLD;")
 			continue
 		}
@@ -252,7 +298,7 @@ func TestCalientTL1LifecycleAndOpticalExtensions(t *testing.T) {
 	mock := newCalientMock(t)
 	defer mock.close()
 	device, err := NewCalientTL1(t.Context(), CalientOptions{
-		Target: mock.target(), User: "operator", Password: "secret", Timeout: time.Second,
+		Target: mock.target(), User: "operator", Timeout: time.Second,
 		Consistency: "CACHED_SYNC", PortMap: map[int]string{1: "1.1.1", 2: "1.1.2", 3: "1.1.3", 4: "1.1.4"},
 	})
 	if err != nil {
@@ -368,6 +414,177 @@ func TestCalientTL1ParsesOfficialS320PresetListAndRejectsDeny(t *testing.T) {
 	}
 	if err := device.SavePreset(t.Context(), "bad"); err == nil {
 		t.Fatal("expected DENY error on SavePreset")
+	}
+}
+
+func TestCalientTL1WaitOpticalSettle(t *testing.T) {
+	mock := newCalientMock(t)
+	defer mock.close()
+	device, err := NewCalientTL1(t.Context(), CalientOptions{
+		Target: mock.target(), Timeout: time.Second, Consistency: "CACHED_SYNC",
+		PortMap:           map[int]string{1: "1.1.1", 2: "1.1.2", 3: "2.4.1", 4: "2.4.2"},
+		WaitOpticalSettle: true, OpticalSettlePollInterval: time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	previous, err := device.Read(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mock.mu.Lock()
+	mock.crsSequence = []string{"2WAY::2.4.1-2.4.2 COMPLD;", "2WAY::2.4.1-2.4.2 OC=INIT COMPLD;", "2WAY::2.4.1-2.4.2 OC=OK COMPLD;"}
+	mock.mu.Unlock()
+	target := map[model.Pair]struct{}{{Ingress: 3, Egress: 4}: {}, {Ingress: 4, Egress: 3}: {}}
+	if _, err := device.Apply(t.Context(), previous, target, "DELTA", "NATIVE_BATCH", 0); err != nil {
+		t.Fatal(err)
+	}
+	if state := device.DeviceState(); state.CacheStatus != "READY" {
+		t.Fatalf("state = %+v", state)
+	}
+}
+
+func TestCalientTL1WaitOpticalSettleTimeout(t *testing.T) {
+	mock := newCalientMock(t)
+	defer mock.close()
+	device, err := NewCalientTL1(t.Context(), CalientOptions{
+		Target: mock.target(), Timeout: time.Second, Consistency: "CACHED_SYNC",
+		PortMap:           map[int]string{1: "1.1.1", 2: "1.1.2", 3: "2.4.1", 4: "2.4.2"},
+		WaitOpticalSettle: true, OpticalSettleTimeout: 20 * time.Millisecond, OpticalSettlePollInterval: time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	previous, err := device.Read(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mock.mu.Lock()
+	mock.crsSequence = []string{"2WAY::2.4.1-2.4.2 OC=INIT COMPLD;"}
+	mock.mu.Unlock()
+	target := map[model.Pair]struct{}{{Ingress: 3, Egress: 4}: {}, {Ingress: 4, Egress: 3}: {}}
+	_, err = device.Apply(t.Context(), previous, target, "DELTA", "NATIVE_BATCH", 0)
+	if err == nil || !strings.Contains(err.Error(), "optical settle timeout") {
+		t.Fatalf("Apply error = %v", err)
+	}
+	if state := device.DeviceState(); state.CacheStatus != "UNKNOWN" {
+		t.Fatalf("state = %+v", state)
+	}
+}
+
+func TestCalientTL1INPWRNoneFailsBeforeAutofocus(t *testing.T) {
+	device, mock := newCalientAutofocusTest(t, func(port string, _ []string) string {
+		if port == "2.4.2" {
+			return "NONE"
+		}
+		return "-1.25"
+	})
+	mock.mu.Lock()
+	mock.inputPower = func(port string, _ []string) string {
+		if port == "2.4.1" {
+			return "NONE"
+		}
+		return "-1.0"
+	}
+	mock.mu.Unlock()
+	previous, err := device.Read(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := map[model.Pair]struct{}{{Ingress: 3, Egress: 4}: {}, {Ingress: 4, Egress: 3}: {}}
+	timing, err := device.Apply(t.Context(), previous, target, "DELTA", "NATIVE_BATCH", 0)
+	if err == nil || !strings.Contains(err.Error(), "INPWR=NONE") {
+		t.Fatalf("Apply error = %v", err)
+	}
+	if timing.AutofocusRetries != 0 || timing.DeviceWriteRequests != 2 {
+		t.Fatalf("timing = %+v", timing)
+	}
+}
+
+func TestCalientTL1BatchModesAndBusyRetry(t *testing.T) {
+	mock := newCalientMock(t)
+	defer mock.close()
+	device, err := NewCalientTL1(t.Context(), CalientOptions{
+		Target: mock.target(), Timeout: time.Second, Consistency: "CACHED_SYNC", BatchMode: "auto",
+		PortMap: map[int]string{1: "1.1.1", 2: "1.1.2", 3: "2.4.1", 4: "2.4.2", 5: "2.4.3", 6: "2.4.4"}, OpticalSettlePollInterval: time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	previous, err := device.Read(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mock.mu.Lock()
+	mock.bulkBusy = 1
+	mock.mu.Unlock()
+	target := map[model.Pair]struct{}{{Ingress: 3, Egress: 4}: {}, {Ingress: 4, Egress: 3}: {}, {Ingress: 5, Egress: 6}: {}, {Ingress: 6, Egress: 5}: {}}
+	timing, err := device.Apply(t.Context(), previous, target, "DELTA", "NATIVE_BATCH", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if timing.DeviceWriteRequests < 3 {
+		t.Fatalf("timing = %+v", timing)
+	}
+	mock.mu.Lock()
+	commands := strings.Join(mock.commands, "")
+	mock.mu.Unlock()
+	if !strings.Contains(commands, "DLT-CRS-BULK::") || !strings.Contains(commands, "ENT-CRS-BULK::") || strings.Contains(commands, ",,,YES") {
+		t.Fatalf("bulk commands = %q", commands)
+	}
+}
+
+func TestCalientTL1AutoUsesSerialBelowThreshold(t *testing.T) {
+	mock := newCalientMock(t)
+	defer mock.close()
+	device, err := NewCalientTL1(t.Context(), CalientOptions{
+		Target: mock.target(), Timeout: time.Second, Consistency: "CACHED_SYNC", BatchMode: "auto",
+		PortMap: map[int]string{1: "1.1.1", 2: "1.1.2", 3: "2.4.1", 4: "2.4.2"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	previous, err := device.Read(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := maps.Clone(previous)
+	target[model.Pair{Ingress: 3, Egress: 4}] = struct{}{}
+	target[model.Pair{Ingress: 4, Egress: 3}] = struct{}{}
+	if _, err := device.Apply(t.Context(), previous, target, "DELTA", "NATIVE_BATCH", 0); err != nil {
+		t.Fatal(err)
+	}
+	mock.mu.Lock()
+	commands := strings.Join(mock.commands, "")
+	mock.mu.Unlock()
+	if strings.Contains(commands, "-BULK") {
+		t.Fatalf("auto k=2 unexpectedly used bulk commands: %q", commands)
+	}
+}
+
+func TestCalientTL1RecallTemplate(t *testing.T) {
+	mock := newCalientMock(t)
+	defer mock.close()
+	mock.mu.Lock()
+	mock.recallPolls = 1
+	mock.mu.Unlock()
+	device, err := NewCalientTL1(t.Context(), CalientOptions{Target: mock.target(), Timeout: time.Second, PortMap: map[int]string{1: "1.1.1", 2: "1.1.2"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	if err := device.RecallTemplate(t.Context(), "nightly"); err != nil {
+		t.Fatal(err)
+	}
+	mock.mu.Lock()
+	defer mock.mu.Unlock()
+	joined := strings.Join(mock.commands, "")
+	if !strings.Contains(joined, "OPR-CRSSET-RECALL::nightly;") || !strings.Contains(joined, "RTRV-SAVERECALL;") {
+		t.Fatalf("commands = %q", joined)
 	}
 }
 
