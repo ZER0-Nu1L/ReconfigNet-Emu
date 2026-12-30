@@ -143,17 +143,17 @@ func withLease(
 }
 
 func parsePI(value string) ([]uint32, error) {
-	parts := strings.Split(value, ",")
-	if value == "" || len(parts)%2 != 0 {
+	count := 1 + strings.Count(value, ",")
+	if count%2 != 0 {
 		return nil, fmt.Errorf("pi must contain an even number of comma-separated ports")
 	}
-	pi := make([]uint32, len(parts))
-	for index, part := range parts {
+	pi := make([]uint32, 0, count)
+	for part := range strings.SplitSeq(value, ",") {
 		parsed, err := strconv.ParseUint(strings.TrimSpace(part), 10, 32)
 		if err != nil {
 			return nil, fmt.Errorf("invalid pi entry %q", part)
 		}
-		pi[index] = uint32(parsed)
+		pi = append(pi, uint32(parsed))
 	}
 	return pi, nil
 }

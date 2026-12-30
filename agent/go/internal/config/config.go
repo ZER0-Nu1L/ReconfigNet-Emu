@@ -201,9 +201,7 @@ func Load(path string) (Config, error) {
 	if err := requireEOF(decoder); err != nil {
 		return Config{}, err
 	}
-	if raw.StartupPolicy == "" {
-		raw.StartupPolicy = "REQUIRE_MATCH"
-	}
+	raw.StartupPolicy = cmp.Or(raw.StartupPolicy, "REQUIRE_MATCH")
 	if err := validateConfig(&raw); err != nil {
 		return Config{}, err
 	}
@@ -297,15 +295,8 @@ func Load(path string) (Config, error) {
 			}
 			seen[device] = true
 		}
-		if calient.Consistency == "" {
-			calient.Consistency = raw.Device.ConsistencyMode
-		}
-		if calient.ConsistencyMode != "" {
-			calient.Consistency = calient.ConsistencyMode
-		}
-		if calient.Waveband == "" {
-			calient.Waveband = "cband"
-		}
+		calient.Consistency = cmp.Or(calient.ConsistencyMode, calient.Consistency, raw.Device.ConsistencyMode)
+		calient.Waveband = cmp.Or(calient.Waveband, "cband")
 		if calient.Consistency != "STRICT_DEVICE" && calient.Consistency != "CACHED_SYNC" && calient.Consistency != "CACHED_ACK" {
 			return Config{}, fmt.Errorf("calient_tl1 consistency must be STRICT_DEVICE, CACHED_SYNC, or CACHED_ACK")
 		}

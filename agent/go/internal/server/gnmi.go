@@ -1,9 +1,11 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -223,9 +225,7 @@ func clonePathElems(elements []*gnmi.PathElem) []*gnmi.PathElem {
 	result := make([]*gnmi.PathElem, 0, len(elements))
 	for _, element := range elements {
 		keys := make(map[string]string, len(element.GetKey()))
-		for key, value := range element.GetKey() {
-			keys[key] = value
-		}
+		maps.Copy(keys, element.GetKey())
 		result = append(result, &gnmi.PathElem{Name: element.GetName(), Key: keys})
 	}
 	return result
@@ -421,10 +421,7 @@ func connectionFromJSON(value map[string]any, pathName string) (model.Connection
 				"connection config contains unsupported fields: "+key, nil)
 		}
 	}
-	name := stringValue(configValue["connection-name"])
-	if name == "" {
-		name = stringValue(value["connection-name"])
-	}
+	name := cmp.Or(stringValue(configValue["connection-name"]), stringValue(value["connection-name"]))
 	if pathName != "" {
 		if name != "" && name != pathName {
 			return model.Connection{}, apierr.New(

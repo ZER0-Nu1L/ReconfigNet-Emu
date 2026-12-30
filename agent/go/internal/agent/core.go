@@ -335,11 +335,7 @@ func (a *Agent) leaseDurationFor(requested uint32) time.Duration {
 	if requested == 0 {
 		return a.leaseDuration
 	}
-	duration := time.Duration(requested) * time.Second
-	if duration > a.leaseDuration {
-		return a.leaseDuration
-	}
-	return duration
+	return min(time.Duration(requested)*time.Second, a.leaseDuration)
 }
 
 func (a *Agent) leaseReplyLocked() ControlLease {

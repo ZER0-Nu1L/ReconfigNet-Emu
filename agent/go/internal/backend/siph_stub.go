@@ -1,6 +1,7 @@
 package backend
 
 import (
+	"cmp"
 	"context"
 
 	"github.com/reconfig-net-sim/ocs-go-agent/internal/model"
@@ -16,10 +17,7 @@ type SiPhStub struct{ reason string }
 type SiliconPhotonicStub = SiPhStub
 
 func NewSiPhStub(_ context.Context, reason string) (*SiPhStub, error) {
-	if reason == "" {
-		reason = "no silicon-photonics vendor SDK driver is attached"
-	}
-	return &SiPhStub{reason: reason}, nil
+	return &SiPhStub{reason: cmp.Or(reason, "no silicon-photonics vendor SDK driver is attached")}, nil
 }
 
 func NewSiliconPhotonicStub(ctx context.Context, reason string) (*SiPhStub, error) {

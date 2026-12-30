@@ -28,8 +28,10 @@ func Start(path string, duration time.Duration) (func(), error) {
 		f.Close()
 		return nil, err
 	}
-	var once sync.Once
-	stop := func() { once.Do(func() { trace.Stop(); f.Close() }) }
+	stop := sync.OnceFunc(func() {
+		trace.Stop()
+		f.Close()
+	})
 	timer := time.AfterFunc(duration, stop)
 	return func() { timer.Stop(); stop() }, nil
 }

@@ -173,7 +173,7 @@ func (s *sampleTracker) snapshot() sampleTracker {
 }
 
 type probeLoop struct {
-	closeOnce  sync.Once
+	close      func()
 	busy       bool
 	intervals  map[uint64]uint64
 	sendErrors uint64
@@ -205,7 +205,7 @@ func newProbeLoop(sourceIP string, oldTarget string, newTarget string,
 		connection.Close()
 		return nil, fmt.Errorf("old and new targets must be IP addresses")
 	}
-	return &probeLoop{
+	probe := &probeLoop{
 		intervals: make(map[uint64]uint64), sendDone: make(chan struct{}),
 		connection: connection,
 		oldTarget:  oldAddress,
@@ -214,16 +214,19 @@ func newProbeLoop(sourceIP string, oldTarget string, newTarget string,
 		tracker:    tracker,
 		stop:       make(chan struct{}),
 		done:       make(chan struct{}),
-	}, nil
+	}
+	probe.close = sync.OnceFunc(func() {
+		close(probe.stop)
+		probe.connection.Close()
+		<-probe.done
+		<-probe.sendDone
+	})
+	return probe, nil
 }
 
 func (p *probeLoop) start() {
 	go p.receive()
 	go p.send()
-}
-
-func (p *probeLoop) close() {
-	p.closeOnce.Do(func() { close(p.stop); p.connection.Close(); <-p.done; <-p.sendDone })
 }
 
 func (p *probeLoop) send() {
@@ -235,6 +238,7 @@ func (p *probeLoop) send() {
 	ticker := time.NewTicker(p.interval)
 	defer ticker.Stop()
 	var previous time.Time
+	var payload []byte
 	next := time.Now()
 	for {
 		if p.busy {
@@ -272,8 +276,8 @@ func (p *probeLoop) send() {
 		for target, address := range map[string]*net.UDPAddr{
 			"old": p.oldTarget, "new": p.newTarget,
 		} {
-			payload := fmt.Sprintf("ocs-fast:%d:%s:%d", id, target, sequence)
-			if _, err := p.connection.WriteToUDP([]byte(payload), address); err != nil {
+			payload = fmt.Appendf(payload[:0], "ocs-fast:%d:%s:%d", id, target, sequence)
+			if _, err := p.connection.WriteToUDP(payload, address); err != nil {
 				p.sendErrors++
 			}
 		}
@@ -581,17 +585,17 @@ func parseOptions() (options, error) {
 }
 
 func parsePI(value string) ([]uint32, error) {
-	parts := strings.Split(value, ",")
-	if value == "" || len(parts)%2 != 0 {
+	count := 1 + strings.Count(value, ",")
+	if count%2 != 0 {
 		return nil, fmt.Errorf("pi must contain an even number of ports")
 	}
-	pi := make([]uint32, len(parts))
-	for index, part := range parts {
+	pi := make([]uint32, 0, count)
+	for part := range strings.SplitSeq(value, ",") {
 		parsed, err := strconv.ParseUint(strings.TrimSpace(part), 10, 32)
 		if err != nil {
 			return nil, fmt.Errorf("invalid pi entry %q", part)
 		}
-		pi[index] = uint32(parsed)
+		pi = append(pi, uint32(parsed))
 	}
 	return pi, nil
 }

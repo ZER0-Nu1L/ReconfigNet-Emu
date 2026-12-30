@@ -27,10 +27,11 @@ func ServeFramed(ctx context.Context, listener net.Listener, a *agent.Agent) err
 	s := &operationsServer{agent: a}
 	handle := func(ctx context.Context, method string, payload []byte) (proto.Message, error) {
 		const prefix = "/reconfig_net.ocs.v1.OcsOperations/"
-		if !strings.HasPrefix(method, prefix) {
+		name, ok := strings.CutPrefix(method, prefix)
+		if !ok {
 			return nil, status.Error(codes.Unimplemented, "unknown service")
 		}
-		switch strings.TrimPrefix(method, prefix) {
+		switch name {
 		case "AcquireControl":
 			return dispatch(ctx, payload, &ocsv1.AcquireControlRequest{}, s.AcquireControl)
 		case "RenewControl":

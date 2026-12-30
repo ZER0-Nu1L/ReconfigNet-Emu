@@ -251,14 +251,11 @@ func (c *Client) loadInfo(ctx context.Context) error {
 			}
 			c.tableID = table.ID
 			for _, key := range table.Key {
-				width := (key.Type.Width + 7) / 8
-				if width == 0 {
-					width = 4
-				}
 				if key.Type.Width < 1 || key.Type.Width > 32 {
 					return fmt.Errorf("unsupported key width for %s", key.Name)
 				}
-				for _, port := range c.config.LogicalToDevice {
+				width := (key.Type.Width + 7) / 8
+				for port := range maps.Values(c.config.LogicalToDevice) {
 					if uint64(port) >= uint64(1)<<key.Type.Width {
 						return fmt.Errorf("device port does not fit field %s", key.Name)
 					}
@@ -581,10 +578,8 @@ func IsDuplicate(err error) bool {
 	if s.Code() != codes.Unknown {
 		return false
 	}
-	for _, detail := range s.Details() {
-		if item, ok := detail.(*bfruntime.Error); ok && item.GetCanonicalCode() == int32(codes.AlreadyExists) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(s.Details(), func(detail any) bool {
+		item, ok := detail.(*bfruntime.Error)
+		return ok && item.GetCanonicalCode() == int32(codes.AlreadyExists)
+	})
 }

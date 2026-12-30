@@ -80,9 +80,7 @@ func NewCalientTL1(ctx context.Context, options CalientOptions) (*CalientTL1, er
 	if options.Timeout <= 0 {
 		options.Timeout = 5 * time.Second
 	}
-	if options.Waveband == "" {
-		options.Waveband = "cband"
-	}
+	options.Waveband = cmp.Or(options.Waveband, "cband")
 	if options.VerifyOpticalPower {
 		if options.MaxAutofocusRetries <= 0 {
 			options.MaxAutofocusRetries = 2
@@ -229,15 +227,18 @@ func (c *CalientTL1) devicePair(p model.Pair) (string, string, error) {
 }
 
 var (
-	pairPattern       = regexp.MustCompile(`([A-Za-z0-9_.-]+)\s*(?:>|-)\s*([A-Za-z0-9_.-]+)`)
-	s320CRSLineRe     = regexp.MustCompile(`SRCPORT=([A-Za-z0-9_.-]+),DSTPORT=([A-Za-z0-9_.-]+)`)
-	s320PortSumLineRe = regexp.MustCompile(`"([A-Za-z0-9_.-]+):[^"]*INPWR=([^,"]+),OUTPWR=([^,"]+)`)
-	ocStatusRe        = regexp.MustCompile(`(?i)\bOC=([A-Za-z0-9_-]+)`)
+	pairPattern              = regexp.MustCompile(`([A-Za-z0-9_.-]+)\s*(?:>|-)\s*([A-Za-z0-9_.-]+)`)
+	s320CRSLineRe            = regexp.MustCompile(`SRCPORT=([A-Za-z0-9_.-]+),DSTPORT=([A-Za-z0-9_.-]+)`)
+	s320PortSumLineRe        = regexp.MustCompile(`"([A-Za-z0-9_.-]+):[^"]*INPWR=([^,"]+),OUTPWR=([^,"]+)`)
+	ocStatusRe               = regexp.MustCompile(`(?i)\bOC=([A-Za-z0-9_-]+)`)
+	telemetryPattern         = regexp.MustCompile(`(?i)::([A-Za-z0-9_.-]+).*?(?:INPWR|INPUT_POWER)=(-?[0-9.]+).*?(?:OUTPWR|OUTPUT_POWER)=(-?[0-9.]+)`)
+	telemetryFallbackPattern = regexp.MustCompile(`(?i)PORT[=: ]+([A-Za-z0-9_.-]+).*?(?:INPWR|INPUT_POWER)=(-?[0-9.]+).*?(?:OUTPWR|OUTPUT_POWER)=(-?[0-9.]+)`)
+	quotedPresetPattern      = regexp.MustCompile(`"([A-Za-z0-9_.-]+):`)
 )
 
 func (c *CalientTL1) parseCrossConnections(response string) (map[model.Pair]struct{}, error) {
 	result := make(map[model.Pair]struct{})
-	for _, rawLine := range strings.Split(response, "\n") {
+	for rawLine := range strings.SplitSeq(response, "\n") {
 		line := strings.TrimSpace(rawLine)
 		upper := strings.ToUpper(line)
 		if line == "" || line == ";" ||
@@ -647,7 +648,7 @@ func (c *CalientTL1) waitOpticalSettle(ctx context.Context, target map[model.Pai
 
 func calientConnectionsSettled(c *CalientTL1, response string, target map[model.Pair]struct{}) bool {
 	statuses := make(map[model.Pair]string)
-	for _, rawLine := range strings.Split(response, "\n") {
+	for rawLine := range strings.SplitSeq(response, "\n") {
 		line := strings.TrimSpace(rawLine)
 		statusMatch := ocStatusRe.FindStringSubmatch(line)
 		if len(statusMatch) != 2 {
@@ -991,13 +992,8 @@ func (c *CalientTL1) Recover(ctx context.Context, desired map[model.Pair]struct{
 func (c *CalientTL1) ReadOpticalTelemetry(ctx context.Context) ([]OpticalPortTelemetry, error) {
 	c.mu.Lock()
 	defer c.unlock()
-	logicals := make([]int, 0, len(c.options.PortMap))
-	for lp := range c.options.PortMap {
-		logicals = append(logicals, lp)
-	}
-	slices.Sort(logicals)
+	logicals := slices.Sorted(maps.Keys(c.options.PortMap))
 	result := []OpticalPortTelemetry{}
-	telemetryPattern := regexp.MustCompile(`(?i)::([A-Za-z0-9_.-]+).*?(?:INPWR|INPUT_POWER)=(-?[0-9.]+).*?(?:OUTPWR|OUTPUT_POWER)=(-?[0-9.]+)`)
 	for _, lp := range logicals {
 		devPort := c.options.PortMap[lp]
 		// Calibrated on CALIENT S320 FW 6.1-2a: RTRV-PORT-SUM::<port>; returns live INPWR/OUTPWR.
@@ -1005,7 +1001,7 @@ func (c *CalientTL1) ReadOpticalTelemetry(ctx context.Context) ([]OpticalPortTel
 		if err != nil {
 			return nil, err
 		}
-		for _, line := range strings.Split(response, "\n") {
+		for line := range strings.SplitSeq(response, "\n") {
 			if m := s320PortSumLineRe.FindStringSubmatch(line); len(m) == 4 {
 				inVal, errIn := strconv.ParseFloat(m[2], 64)
 				outVal, errOut := strconv.ParseFloat(m[3], 64)
@@ -1024,7 +1020,7 @@ func (c *CalientTL1) ReadOpticalTelemetry(ctx context.Context) ([]OpticalPortTel
 			}
 			m := telemetryPattern.FindStringSubmatch(line)
 			if len(m) == 0 {
-				m = regexp.MustCompile(`(?i)PORT[=: ]+([A-Za-z0-9_.-]+).*?(?:INPWR|INPUT_POWER)=(-?[0-9.]+).*?(?:OUTPWR|OUTPUT_POWER)=(-?[0-9.]+)`).FindStringSubmatch(line)
+				m = telemetryFallbackPattern.FindStringSubmatch(line)
 			}
 			if len(m) == 0 {
 				continue
@@ -1033,18 +1029,18 @@ func (c *CalientTL1) ReadOpticalTelemetry(ctx context.Context) ([]OpticalPortTel
 			in, _ := strconv.ParseFloat(m[2], 64)
 			out, _ := strconv.ParseFloat(m[3], 64)
 			item := OpticalPortTelemetry{Port: m[1], LogicalPort: logical, InputPowerDBm: in, OutputPowerDBm: out}
-			for _, kv := range strings.Split(line, ",") {
-				parts := strings.SplitN(strings.TrimSpace(kv), "=", 2)
-				if len(parts) != 2 {
+			for kv := range strings.SplitSeq(line, ",") {
+				key, value, ok := strings.Cut(strings.TrimSpace(kv), "=")
+				if !ok {
 					continue
 				}
-				switch strings.ToUpper(parts[0]) {
+				switch strings.ToUpper(key) {
 				case "IL", "INSERTIONLOSS", "INSERTION_LOSS":
-					item.InsertionLossDB, _ = strconv.ParseFloat(parts[1], 64)
+					item.InsertionLossDB, _ = strconv.ParseFloat(value, 64)
 				case "ALARM":
-					item.Alarm = parts[1]
+					item.Alarm = value
 				case "STATE", "OPSTATE", "OPERATIONALSTATE":
-					item.OperationalState = parts[1]
+					item.OperationalState = value
 				}
 			}
 			result = append(result, item)
@@ -1146,14 +1142,13 @@ func (c *CalientTL1) ListPresets(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	set := map[string]struct{}{}
-	quotedRe := regexp.MustCompile(`"([A-Za-z0-9_.-]+):`)
-	for _, rawLine := range strings.Split(response, "\n") {
+	for rawLine := range strings.SplitSeq(response, "\n") {
 		line := strings.TrimSpace(rawLine)
 		if line == "" || line == ";" {
 			continue
 		}
 		// Standard CALIENT S320 TL1 output: "BIBULK1:136,ADMIN,13-05-17,13-35-34:\"\""
-		if m := quotedRe.FindStringSubmatch(line); len(m) == 2 {
+		if m := quotedPresetPattern.FindStringSubmatch(line); len(m) == 2 {
 			set[m[1]] = struct{}{}
 			continue
 		}
@@ -1165,7 +1160,7 @@ func (c *CalientTL1) ListPresets(ctx context.Context) ([]string, error) {
 		// Compact mock/wrapper format: "CRSSET::nightly,day;"
 		if idx := strings.Index(upper, "CRSSET::"); idx >= 0 {
 			rest := strings.TrimSuffix(line[idx+len("CRSSET::"):], ";")
-			for _, token := range strings.Split(rest, ",") {
+			for token := range strings.SplitSeq(rest, ",") {
 				token = strings.TrimSpace(token)
 				if token != "" {
 					set[token] = struct{}{}
@@ -1173,10 +1168,9 @@ func (c *CalientTL1) ListPresets(ctx context.Context) ([]string, error) {
 			}
 		}
 	}
-	result := make([]string, 0, len(set))
-	for name := range set {
-		result = append(result, name)
+	result := slices.Sorted(maps.Keys(set))
+	if result == nil {
+		return []string{}, nil
 	}
-	slices.Sort(result)
 	return result, nil
 }

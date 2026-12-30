@@ -215,7 +215,7 @@ func (s ConnectionSet) Delete(name string) (ConnectionSet, error) {
 
 func (s ConnectionSet) Pairs() map[Pair]struct{} {
 	pairs := make(map[Pair]struct{}, len(s.byName)*2)
-	for _, connection := range s.byName {
+	for connection := range maps.Values(s.byName) {
 		near, _ := s.inventory.Port(connection.NearPortName)
 		far, _ := s.inventory.Port(connection.FarPortName)
 		pairs[Pair{Ingress: near.Index, Egress: far.Index}] = struct{}{}
@@ -236,18 +236,16 @@ func (s ConnectionSet) Permutation() ([]uint32, error) {
 	for pair := range s.Pairs() {
 		permutation[pair.Ingress-1] = pair.Egress
 	}
-	for _, destination := range permutation {
-		if destination == 0 {
-			return nil, fmt.Errorf("active connections cannot be represented as pi")
-		}
+	if slices.Contains(permutation, 0) {
+		return nil, fmt.Errorf("active connections cannot be represented as pi")
 	}
 	return permutation, nil
 }
 
 func AllToAllPairs(inventory Inventory) map[Pair]struct{} {
 	pairs := make(map[Pair]struct{}, inventory.Len()*(inventory.Len()-1))
-	for _, source := range inventory.Ports() {
-		for _, destination := range inventory.Ports() {
+	for _, source := range inventory.ports {
+		for _, destination := range inventory.ports {
 			if source.Index != destination.Index {
 				pairs[Pair{Ingress: source.Index, Egress: destination.Index}] = struct{}{}
 			}

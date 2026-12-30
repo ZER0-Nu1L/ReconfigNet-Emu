@@ -100,8 +100,8 @@ type runResult struct {
 	Iterations              int                `json:"iterations"`
 	Concurrency             int                `json:"concurrency"`
 	ThroughputOpsS          float64            `json:"throughput_ops_s"`
-	CommittedThroughputOpsS float64            `json:"committed_throughput_ops_s,omitempty"`
-	SuccessRatePercent      float64            `json:"success_rate_percent,omitempty"`
+	CommittedThroughputOpsS float64            `json:"committed_throughput_ops_s,omitzero"`
+	SuccessRatePercent      float64            `json:"success_rate_percent,omitzero"`
 	Results                 map[string]int     `json:"results,omitempty"`
 	ClientLatencyUS         summary            `json:"client_latency_us"`
 	ClientPrepareUS         *summary           `json:"client_prepare_us,omitempty"`
@@ -122,7 +122,7 @@ type runResult struct {
 	CachePreconditionUS     *summary           `json:"cache_precondition_us,omitempty"`
 	LeaseRevisionCheckUS    *summary           `json:"lease_revision_check_us,omitempty"`
 	ExclusiveBreakdownUS    map[string]summary `json:"exclusive_breakdown_us,omitempty"`
-	MeanDeviceWriteRequests float64            `json:"mean_device_write_requests,omitempty"`
+	MeanDeviceWriteRequests float64            `json:"mean_device_write_requests,omitzero"`
 }
 
 type output struct {
@@ -1288,7 +1288,8 @@ func collect(samples []sample, selectValue func(sample) uint64) []uint64 {
 }
 
 func summarize(values []uint64) summary {
-	ordered := slices.Sorted(slices.Values(values))
+	ordered := slices.Clone(values)
+	slices.Sort(ordered)
 	var total uint64
 	for _, value := range ordered {
 		total += value
@@ -1509,10 +1510,10 @@ func expand(value, all string, choices []string) ([]string, error) {
 	if strings.EqualFold(value, all) {
 		return slices.Clone(choices), nil
 	}
-	for _, choice := range choices {
-		if strings.EqualFold(value, choice) {
-			return []string{choice}, nil
-		}
+	if index := slices.IndexFunc(choices, func(choice string) bool {
+		return strings.EqualFold(value, choice)
+	}); index >= 0 {
+		return []string{choices[index]}, nil
 	}
 	return nil, fmt.Errorf("value %q must be %s", value, strings.Join(choices, ", "))
 }

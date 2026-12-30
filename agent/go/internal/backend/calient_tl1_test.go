@@ -2,7 +2,6 @@ package backend
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -80,10 +79,7 @@ func (m *calientMock) handle(conn net.Conn) {
 			}
 			m.mu.Unlock()
 			m.mu.Lock()
-			items := make([]string, 0, len(m.entries))
-			for pair := range m.entries {
-				items = append(items, pair)
-			}
+			items := slices.Collect(maps.Keys(m.entries))
 			m.mu.Unlock()
 			if len(items) == 0 {
 				fmt.Fprint(conn, "COMPLD;")
@@ -139,7 +135,7 @@ func (m *calientMock) handle(conn net.Conn) {
 				continue
 			}
 			body := strings.TrimSuffix(strings.TrimSpace(command[strings.Index(command, "::")+2:]), ";")
-			for _, pair := range strings.Split(body, "&") {
+			for pair := range strings.SplitSeq(body, "&") {
 				if strings.Contains(upper, "DLT-CRS-BULK") {
 					delete(m.entries, pair)
 				} else {
@@ -347,7 +343,7 @@ func TestCalientTL1LifecycleAndOpticalExtensions(t *testing.T) {
 func TestCalientTL1RejectsPreconditionDriftAndDisconnect(t *testing.T) {
 	mock := newCalientMock(t)
 	defer mock.close()
-	device, err := NewCalientTL1(context.Background(), CalientOptions{Target: mock.target(), Timeout: time.Second, Consistency: "STRICT_DEVICE", PortMap: map[int]string{1: "1.1.1", 2: "1.1.2", 3: "1.1.3", 4: "1.1.4"}})
+	device, err := NewCalientTL1(t.Context(), CalientOptions{Target: mock.target(), Timeout: time.Second, Consistency: "STRICT_DEVICE", PortMap: map[int]string{1: "1.1.1", 2: "1.1.2", 3: "1.1.3", 4: "1.1.4"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -601,14 +597,14 @@ func TestLiveCalientTL1Optional(t *testing.T) {
 		t.Skip("CALIENT_LIVE_TARGET not set; skipping live optical switch test")
 	}
 	portMap := map[int]string{}
-	for _, kv := range strings.Split(os.Getenv("CALIENT_LIVE_PORTS"), ",") {
-		parts := strings.SplitN(strings.TrimSpace(kv), "=", 2)
-		if len(parts) != 2 {
+	for kv := range strings.SplitSeq(os.Getenv("CALIENT_LIVE_PORTS"), ",") {
+		key, port, ok := strings.Cut(strings.TrimSpace(kv), "=")
+		if !ok {
 			continue
 		}
 		var id int
-		if _, err := fmt.Sscanf(parts[0], "%d", &id); err == nil {
-			portMap[id] = parts[1]
+		if _, err := fmt.Sscanf(key, "%d", &id); err == nil {
+			portMap[id] = port
 		}
 	}
 	if len(portMap) < 4 {
@@ -655,7 +651,7 @@ func TestLiveCalientTL1Optional(t *testing.T) {
 		t.Fatalf("unexpected reconcile state=%+v obs=%d", st, len(obs))
 	}
 	if outPath := os.Getenv("CALIENT_LIVE_OUT"); outPath != "" {
-		payload, _ := json.MarshalIndent(map[string]any{
+		payload, err := json.MarshalIndent(map[string]any{
 			"status":          "PASS",
 			"initial_pairs":   len(m0),
 			"telemetry":       tele,
@@ -665,6 +661,11 @@ func TestLiveCalientTL1Optional(t *testing.T) {
 			"reconcile_pairs": len(obs),
 			"verified_utc":    time.Now().UTC().Format(time.RFC3339),
 		}, "", "  ")
-		_ = os.WriteFile(outPath, payload, 0600)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(outPath, payload, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

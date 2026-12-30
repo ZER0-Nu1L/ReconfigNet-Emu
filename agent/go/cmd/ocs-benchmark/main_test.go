@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -77,7 +76,7 @@ func TestLegacyHTTPClientApplyTracksUpdatedAndRejected(t *testing.T) {
 	client := newLegacyHTTPClient(target, 1)
 	defer client.Close()
 
-	updated, err := client.Apply(context.Background(), []uint32{2, 1}, "", "")
+	updated, err := client.Apply(t.Context(), []uint32{2, 1}, "", "")
 	if err != nil {
 		t.Fatalf("updated call: %v", err)
 	}
@@ -85,7 +84,7 @@ func TestLegacyHTTPClientApplyTracksUpdatedAndRejected(t *testing.T) {
 		t.Fatalf("unexpected updated sample %+v", updated)
 	}
 
-	rejected, err := client.Apply(context.Background(), []uint32{2, 1}, "", "")
+	rejected, err := client.Apply(t.Context(), []uint32{2, 1}, "", "")
 	if err != nil {
 		t.Fatalf("rejected call: %v", err)
 	}
@@ -113,7 +112,7 @@ func TestHTTPClientDiscoversRuntimeWithoutGRPC(t *testing.T) {
 
 	client := newHTTPClient(strings.TrimPrefix(server.URL, "http://"), 1)
 	defer client.Close()
-	backend, err := client.Runtime(context.Background())
+	backend, err := client.Runtime(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
