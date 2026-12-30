@@ -28,33 +28,39 @@ def client_prefix(args):
     return (
         'run', '--rm', '--cap-add', 'NET_ADMIN',
         '--network', args.network, '--entrypoint', '/bin/sh',
-        '-v', f'{args.project_dir}:/work:ro', args.image,
+        '-v', '{}:/work:ro'.format(args.project_dir), args.image,
     )
 
 
 def netem(delay_ms):
     if delay_ms == 0:
         return ''
-    return f'tc qdisc add dev eth0 root netem delay {delay_ms}ms; '
+    return 'tc qdisc add dev eth0 root netem delay {}ms; '.format(delay_ms)
 
 
 def ping_sample(args, delay_ms):
-    command = netem(delay_ms) + f'ping -n -q -c 20 {args.agent_alias}'
+    command = netem(delay_ms) + 'ping -n -q -c 20 {}'.format(args.agent_alias)
     raw = docker(*(client_prefix(args) + ('-c', command))).decode('utf-8')
     match = RTT_RE.search(raw)
     if not match:
-        raise RuntimeError(f'Unable to parse ping output: {raw}')
+        raise RuntimeError('Unable to parse ping output: {}'.format(raw))
     values = [float(item) for item in match.groups()]
-    return dict(zip(('min_ms', 'avg_ms', 'max_ms', 'mdev_ms'), values, strict=True))
+    return dict(zip(('min_ms', 'avg_ms', 'max_ms', 'mdev_ms'), values))
 
 
 def benchmark_sample(args, delay_ms):
     command = netem(delay_ms) + (
         'exec python3 benchmarks/protocol_latency.py '
-        f'--grpc-target {args.agent_alias}:9339 --http-target {args.agent_alias}:5000 '
-        f'--protocol both --operation {args.operation} --strategy delta '
-        f'--transport native-batch --warmup {args.warmup} '
-        f'--iterations {args.iterations} --concurrency 1 --timeout {args.timeout}'
+        '--grpc-target {alias}:9339 --http-target {alias}:5000 '
+        '--protocol both --operation {operation} --strategy delta '
+        '--transport native-batch --warmup {warmup} '
+        '--iterations {iterations} --concurrency 1 --timeout {timeout}'
+    ).format(
+        alias=args.agent_alias,
+        operation=args.operation,
+        warmup=args.warmup,
+        iterations=args.iterations,
+        timeout=args.timeout,
     )
     raw = docker(*(client_prefix(args) + ('-c', command)))
     return json.loads(raw.decode('utf-8'))

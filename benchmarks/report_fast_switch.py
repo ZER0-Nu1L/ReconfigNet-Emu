@@ -35,7 +35,7 @@ def summarize_group(label, paths):
         with open(path) as file_obj:
             document = json.load(file_obj)
         if document.get('schema') != 'reconfig-net-ocs-fast-switch/v1':
-            raise ValueError(f'{path} is not a fast-switch result')
+            raise ValueError('{} is not a fast-switch result'.format(path))
         documents.append(os.path.abspath(path))
         samples.extend(document.get('samples', []))
     successful = [item for item in samples if item.get('success')]

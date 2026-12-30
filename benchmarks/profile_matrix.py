@@ -34,7 +34,7 @@ def _run_benchmark(args, concurrency):
         '--warmup', str(args.warmup),
         '--iterations', str(args.iterations),
         '--concurrency', str(concurrency),
-        '--timeout', f'{args.timeout}s',
+        '--timeout', '{}s'.format(args.timeout),
     ]
     output = subprocess.check_output(command)
     return json.loads(output.decode('utf-8'))
@@ -75,15 +75,17 @@ def _load_documents(paths):
         profile = document.get('deployment_profile')
         if profile not in PROFILES:
             raise ValueError(
-                f'{path} has unsupported deployment profile {profile}')
+                '{} has unsupported deployment profile {}'.format(
+                    path, profile))
         if profile in documents:
-            raise ValueError(f'Duplicate result for {profile}')
+            raise ValueError('Duplicate result for {}'.format(profile))
         if document.get('schema') != 'reconfig-net-ocs-frontier-matrix/v2':
-            raise ValueError(f'{path} has an unsupported schema')
+            raise ValueError('{} has an unsupported schema'.format(path))
         expected_protocol = PROFILE_PROTOCOL[profile]
         if document.get('nbi_protocol') != expected_protocol:
             raise ValueError(
-                f'{path} must use {expected_protocol} for {profile}')
+                '{} must use {} for {}'.format(
+                    path, expected_protocol, profile))
         documents[profile] = document
     return documents
 
@@ -102,7 +104,7 @@ def _runs(document):
 def _run(runs, protocol, strategy, concurrency):
     key = (protocol, 'write', strategy, 'NATIVE_BATCH', concurrency)
     if key not in runs:
-        raise ValueError(f'Missing benchmark run {key}')
+        raise ValueError('Missing benchmark run {}'.format(key))
     return runs[key]
 
 

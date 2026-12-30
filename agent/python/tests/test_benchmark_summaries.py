@@ -46,7 +46,7 @@ class BenchmarkSummaryTest(unittest.TestCase):
         for execution, latency in (('direct', 100), ('dedicated', 80)):
             _write(os.path.join(
                 self.directory,
-                f'ack-{execution}-r1-grpc.json'), {
+                'ack-{}-r1-grpc.json'.format(execution)), {
                     'runtime_label': execution,
                     'runs': [_run('grpc', 'DELTA', latency, 60, 7)],
                 })

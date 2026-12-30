@@ -264,7 +264,7 @@ def matrix(args):
         failure = os.path.join(temporary, 'failure')
         target = 'unix://' + os.path.join(temporary, 'worker.sock')
         legacy = ['docker', 'run', '--rm', '--network', 'host',
-                  '--user', f'{os.getuid()}:{os.getgid()}',
+                  '--user', '{}:{}'.format(os.getuid(), os.getgid()),
                   '-v', ROOT + ':' + ROOT + ':ro',
                   '-v', temporary + ':' + temporary,
                   '-e', 'PYTHONDONTWRITEBYTECODE=1',

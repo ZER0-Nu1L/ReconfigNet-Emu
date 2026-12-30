@@ -305,5 +305,5 @@ if __name__ == '__main__':
     try:
         main()
     except grpc.RpcError as error:
-        print(f'gRPC benchmark failed: {error}', file=sys.stderr)
+        print('gRPC benchmark failed: {}'.format(error), file=sys.stderr)
         sys.exit(1)

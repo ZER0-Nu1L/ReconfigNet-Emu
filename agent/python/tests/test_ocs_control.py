@@ -42,14 +42,15 @@ class FakeSwitch:
             raise RuntimeError('injected table failure')
         if ports in self.fail_on_inserts:
             self.fail_on_inserts.remove(ports)
-            raise RuntimeError(f'injected table failure {ports}')
+            raise RuntimeError('injected table failure {}'.format(ports))
         if entry in self.entries:
-            raise RuntimeError(f'duplicate table entry {ports}')
+            raise RuntimeError('duplicate table entry {}'.format(ports))
         self.entries.append(entry)
 
     def removeTableEntry(self, entry):
         if entry not in self.entries:
-            raise RuntimeError(f'missing table entry {entry_ports(entry)}')
+            raise RuntimeError(
+                'missing table entry {}'.format(entry_ports(entry)))
         self.entries.remove(entry)
 
 

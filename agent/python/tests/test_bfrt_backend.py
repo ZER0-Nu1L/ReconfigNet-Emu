@@ -74,7 +74,7 @@ class FakeTable:
         self.calls.append(('delete', pairs))
         for pair in pairs:
             if pair not in self.entries:
-                raise RuntimeError(f'missing {pair}')
+                raise RuntimeError('missing {}'.format(pair))
             self.entries.remove(pair)
 
     def entry_add(self, target, keys, values):
@@ -85,7 +85,7 @@ class FakeTable:
             raise RuntimeError('injected BFRT add failure')
         for pair in pairs:
             if pair in self.entries:
-                raise RuntimeError(f'duplicate {pair}')
+                raise RuntimeError('duplicate {}'.format(pair))
             self.entries.add(pair)
 
 
@@ -187,7 +187,8 @@ class BFRTBackendTests(unittest.TestCase):
 
     def test_sde_python_paths_prefer_running_python(self):
         with tempfile.TemporaryDirectory() as temporary_dir:
-            running_python = f'python{sys.version_info[0]}.{sys.version_info[1]}'
+            running_python = 'python{}.{}'.format(
+                sys.version_info[0], sys.version_info[1])
             current_site = os.path.join(
                 temporary_dir, 'lib', running_python, 'site-packages')
             legacy_site = os.path.join(

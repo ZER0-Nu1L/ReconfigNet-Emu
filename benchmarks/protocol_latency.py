@@ -169,10 +169,12 @@ class HttpClient:
             value = json.loads(raw.decode('utf-8'))
         except (ValueError, UnicodeDecodeError):
             raise RuntimeError(
-                f'HTTP {path} returned non-JSON status {response.status}') from None
+                'HTTP {} returned non-JSON status {}'.format(
+                    path, response.status)) from None
         if response.status >= 400:
             raise RuntimeError(
-                f'HTTP {path} failed with {response.status}: {value}')
+                'HTTP {} failed with {}: {}'.format(
+                    path, response.status, value))
         return value
 
     def get_permutation(self):
@@ -350,9 +352,9 @@ def benchmark_apply(group, protocol, operation, current, alternate,
             item for item in results if item.get('result') != 'updated']
         if contaminated:
             raise RuntimeError(
-                f'Write benchmark was contaminated by {len(contaminated)} non-update '
+                'Write benchmark was contaminated by {} non-update '
                 'operations; reduce concurrency/iterations or use more '
-                'ports')
+                'ports'.format(len(contaminated)))
     group.call('apply', current, strategy, transport)
     result = _base_result(
         protocol, operation, iterations, concurrency,

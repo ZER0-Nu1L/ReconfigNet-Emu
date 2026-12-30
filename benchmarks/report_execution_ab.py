@@ -54,8 +54,8 @@ def _exclusive_metric(runs, name, field='p50'):
 
 def _documents(directory, prefix, execution, protocol, concurrency):
     marker = '-c4-' if concurrency == 4 else '-r'
-    stem = f'{prefix}-{execution}' if prefix else execution
-    pattern = f'{stem}{marker}*{protocol}*.json'
+    stem = '{}-{}'.format(prefix, execution) if prefix else execution
+    pattern = '{}{}*{}*.json'.format(stem, marker, protocol)
     return [_load(path) for path in sorted(glob.glob(
         os.path.join(directory, pattern)))]
 

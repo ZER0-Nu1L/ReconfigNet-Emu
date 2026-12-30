@@ -40,18 +40,18 @@ class FakeSwitch:
         pair = entry_pair(entry)
         if pair == self.fail_on_insert:
             self.fail_on_insert = None
-            raise RuntimeError(f'injected insert failure {pair}')
+            raise RuntimeError('injected insert failure {}'.format(pair))
         if entry in self.entries:
-            raise RuntimeError(f'duplicate entry {pair}')
+            raise RuntimeError('duplicate entry {}'.format(pair))
         self.entries.append(entry)
 
     def removeTableEntry(self, entry):
         pair = entry_pair(entry)
         if pair == self.fail_on_delete:
             self.fail_on_delete = None
-            raise RuntimeError(f'injected delete failure {pair}')
+            raise RuntimeError('injected delete failure {}'.format(pair))
         if entry not in self.entries:
-            raise RuntimeError(f'missing entry {pair}')
+            raise RuntimeError('missing entry {}'.format(pair))
         self.entries.remove(entry)
 
 

@@ -60,12 +60,13 @@ class ModelContractTests(unittest.TestCase):
                 if re.match(r'^[a-z0-9-]+$', capability_id):
                     if status_match is None:
                         self.fail(
-                            f'Missing capability status for {capability_id}')
+                            'Missing capability status for {}'.format(
+                                capability_id))
                     status = status_match.group(1)
                     self.assertIn(status, status_icons)
                     self.assertTrue(
                         columns[3].startswith(status_icons[status]),
-                        f'Wrong status icon for {capability_id}')
+                        'Wrong status icon for {}'.format(capability_id))
                     document_statuses[capability_id] = status
 
         self.assertEqual(document_statuses, yaml_statuses)
