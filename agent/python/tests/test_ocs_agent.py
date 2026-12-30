@@ -30,7 +30,7 @@ def entry_pair(entry):
     )
 
 
-class FakeSwitch(object):
+class FakeSwitch:
     def __init__(self):
         self.entries = []
         self.fail_on_insert = None
@@ -40,18 +40,18 @@ class FakeSwitch(object):
         pair = entry_pair(entry)
         if pair == self.fail_on_insert:
             self.fail_on_insert = None
-            raise RuntimeError('injected insert failure {}'.format(pair))
+            raise RuntimeError(f'injected insert failure {pair}')
         if entry in self.entries:
-            raise RuntimeError('duplicate entry {}'.format(pair))
+            raise RuntimeError(f'duplicate entry {pair}')
         self.entries.append(entry)
 
     def removeTableEntry(self, entry):
         pair = entry_pair(entry)
         if pair == self.fail_on_delete:
             self.fail_on_delete = None
-            raise RuntimeError('injected delete failure {}'.format(pair))
+            raise RuntimeError(f'injected delete failure {pair}')
         if entry not in self.entries:
-            raise RuntimeError('missing entry {}'.format(pair))
+            raise RuntimeError(f'missing entry {pair}')
         self.entries.remove(entry)
 
 
@@ -253,7 +253,9 @@ class OcsAgentTests(unittest.TestCase):
     def test_lease_conflict_release_and_required_revision(self):
         with self.assertRaises(Exception) as context:
             self.agent.acquire_control('other')
-        self.assertEqual(context.exception.code, 'RESOURCE_EXHAUSTED')
+        self.assertEqual(
+            context.exception.code,  # ty: ignore[missing-attribute]
+            'RESOURCE_EXHAUSTED')
         with self.assertRaises(FailedPreconditionError):
             self.agent.delete_connection(
                 'conn-port-1-port-2', lease_token=self.lease)

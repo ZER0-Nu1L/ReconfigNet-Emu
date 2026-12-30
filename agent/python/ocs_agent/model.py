@@ -7,7 +7,7 @@ from ocs_agent.errors import ConflictError, FailedPreconditionError, ValidationE
 _PORT_NAME_RE = re.compile(r'^port-([1-9][0-9]*)$')
 
 
-class Port(object):
+class Port:
     def __init__(self, name, index):
         self.name = name
         self.index = index
@@ -16,7 +16,7 @@ class Port(object):
         return {'name': self.name, 'index': self.index}
 
 
-class PortInventory(object):
+class PortInventory:
     def __init__(self, ports):
         normalized = []
         for item in ports:
@@ -24,7 +24,7 @@ class PortInventory(object):
                 match = _PORT_NAME_RE.match(item)
                 if not match:
                     raise ValidationError(
-                        'Port name must use port-<slot>: {}'.format(item))
+                        f'Port name must use port-<slot>: {item}')
                 normalized.append(Port(item, int(match.group(1))))
                 continue
             if not isinstance(item, dict):
@@ -34,14 +34,14 @@ class PortInventory(object):
             match = _PORT_NAME_RE.match(name or '')
             if not match:
                 raise ValidationError(
-                    'Port name must use port-<slot>: {}'.format(name))
+                    f'Port name must use port-<slot>: {name}')
             inferred_index = int(match.group(1))
             if index is None:
                 index = inferred_index
             if (isinstance(index, bool) or not isinstance(index, int) or
                     index != inferred_index):
                 raise ValidationError(
-                    'Port {} index must be {}'.format(name, inferred_index))
+                    f'Port {name} index must be {inferred_index}')
             normalized.append(Port(name, index))
 
         normalized.sort(key=lambda port: port.index)
@@ -52,7 +52,7 @@ class PortInventory(object):
         indexes = [port.index for port in normalized]
         if indexes != expected:
             raise ValidationError(
-                'Port indexes must be exactly 1..{}'.format(len(normalized)))
+                f'Port indexes must be exactly 1..{len(normalized)}')
         names = [port.name for port in normalized]
         if len(names) != len(set(names)):
             raise ValidationError('Port names must be unique')
@@ -74,16 +74,16 @@ class PortInventory(object):
         try:
             return self._by_name[name]
         except KeyError:
-            raise ValidationError('Unknown port {}'.format(name))
+            raise ValidationError(f'Unknown port {name}') from None
 
     def by_index(self, index):
         if (isinstance(index, bool) or not isinstance(index, int) or
                 not 1 <= index <= len(self._ports)):
-            raise ValidationError('Unknown port index {}'.format(index))
+            raise ValidationError(f'Unknown port index {index}')
         return self._ports[index - 1]
 
 
-class Connection(object):
+class Connection:
     def __init__(self, name, near_port_name, far_port_name,
                  bidirectional=True):
         if not isinstance(name, str) or not name:
@@ -111,6 +111,8 @@ class Connection(object):
     def __ne__(self, other):
         return not self.__eq__(other)
 
+    __hash__ = None
+
     def as_config_dict(self):
         return {
             'connection-name': self.name,
@@ -120,7 +122,7 @@ class Connection(object):
         }
 
 
-class ConnectionSet(object):
+class ConnectionSet:
     def __init__(self, inventory, connections=None):
         self.inventory = inventory
         by_name = collections.OrderedDict()
@@ -130,13 +132,12 @@ class ConnectionSet(object):
                 raise ValidationError('ConnectionSet requires Connection objects')
             if connection.name in by_name:
                 raise ValidationError(
-                    'Duplicate connection-name {}'.format(connection.name))
+                    f'Duplicate connection-name {connection.name}')
             inventory.require(connection.near_port_name)
             inventory.require(connection.far_port_name)
             if connection.near_port_name == connection.far_port_name:
                 raise ValidationError(
-                    'Connection {} must not connect a port to itself'.format(
-                        connection.name))
+                    f'Connection {connection.name} must not connect a port to itself')
             for port_name in (
                     connection.near_port_name, connection.far_port_name):
                 if port_name in occupied:
@@ -160,6 +161,8 @@ class ConnectionSet(object):
     def __ne__(self, other):
         return not self.__eq__(other)
 
+    __hash__ = None
+
     def get(self, name):
         return self._by_name.get(name)
 
@@ -167,7 +170,7 @@ class ConnectionSet(object):
         connection = self.get(name)
         if connection is None:
             raise FailedPreconditionError(
-                'Unknown connection {}'.format(name),
+                f'Unknown connection {name}',
                 {'connection_name': name})
         return connection
 
@@ -217,14 +220,14 @@ class ConnectionSet(object):
     def from_permutation(cls, inventory, mapping):
         if not isinstance(mapping, list) or len(mapping) != len(inventory):
             raise ValidationError(
-                'pi must contain exactly {} slots'.format(len(inventory)))
+                f'pi must contain exactly {len(inventory)} slots')
         for value in mapping:
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ValidationError('pi entries must be integers')
         expected = list(range(1, len(inventory) + 1))
         if sorted(mapping) != expected:
             raise ValidationError(
-                'pi must be a permutation of 1..{}'.format(len(inventory)))
+                f'pi must be a permutation of 1..{len(inventory)}')
 
         connections = []
         visited = set()
@@ -242,7 +245,7 @@ class ConnectionSet(object):
             near = inventory.by_index(low).name
             far = inventory.by_index(high).name
             connections.append(Connection(
-                'conn-{}-{}'.format(near, far), near, far, True))
+                f'conn-{near}-{far}', near, far, True))
         return cls(inventory, connections)
 
     def as_list(self, runtime_status='ready', mode='ocs'):

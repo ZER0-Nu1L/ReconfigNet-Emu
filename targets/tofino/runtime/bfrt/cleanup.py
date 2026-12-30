@@ -1,4 +1,5 @@
-import bfrtcli
+import contextlib
+
 from bfrtcli import bfrt
 
 # This function can clear all the tables and later on other fixed objects
@@ -23,19 +24,16 @@ def clear_all(p4_pipe, verbose=True, batching=True):
                 if batching:
                     bfrt.batch_end()
         except Exception as e:
-            if e.sts == 6:
-                if verbose:
-                    print('(Empty) ', end='')
+            if e.sts == 6 and verbose:
+                print('(Empty) ', end='')
         finally:
             if verbose:
                 print('Done')
 
         # Optionally reset the default action, but not all tables
         # have that
-        try:
+        with contextlib.suppress(Exception):
             table['node'].reset_default()
-        except:
-            pass
     
     # The order is important. We do want to clear from the top, i.e.
     # delete objects that use other objects, e.g. table entries use

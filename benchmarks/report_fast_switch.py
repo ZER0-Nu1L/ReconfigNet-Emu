@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Summarize one or more OCS dual-target fast-switch probe groups."""
 
-from __future__ import print_function
 
 import argparse
 import glob
@@ -33,10 +32,10 @@ def summarize_group(label, paths):
     documents = []
     samples = []
     for path in sorted(paths):
-        with open(path, 'r') as file_obj:
+        with open(path) as file_obj:
             document = json.load(file_obj)
         if document.get('schema') != 'reconfig-net-ocs-fast-switch/v1':
-            raise ValueError('{} is not a fast-switch result'.format(path))
+            raise ValueError(f'{path} is not a fast-switch result')
         documents.append(os.path.abspath(path))
         samples.extend(document.get('samples', []))
     successful = [item for item in samples if item.get('success')]

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Summarize repeated DIRECT/dedicated OCS benchmark artifacts."""
 
-from __future__ import print_function
 
 import argparse
 import glob
@@ -11,7 +10,7 @@ import statistics
 
 
 def _load(path):
-    with open(path, 'r') as file_obj:
+    with open(path) as file_obj:
         return json.load(file_obj)
 
 
@@ -55,8 +54,8 @@ def _exclusive_metric(runs, name, field='p50'):
 
 def _documents(directory, prefix, execution, protocol, concurrency):
     marker = '-c4-' if concurrency == 4 else '-r'
-    stem = '{}-{}'.format(prefix, execution) if prefix else execution
-    pattern = '{}{}*{}*.json'.format(stem, marker, protocol)
+    stem = f'{prefix}-{execution}' if prefix else execution
+    pattern = f'{stem}{marker}*{protocol}*.json'
     return [_load(path) for path in sorted(glob.glob(
         os.path.join(directory, pattern)))]
 

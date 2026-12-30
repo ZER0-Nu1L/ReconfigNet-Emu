@@ -10,7 +10,7 @@ if NET_CTRL not in sys.path:
     sys.path.insert(0, NET_CTRL)
 
 
-class FakeBfrt(object):
+class FakeBfrt:
     def __init__(self):
         self.complete_count = 0
 
@@ -27,7 +27,7 @@ from config.device_profile import load_config, validate_config, validate_mapping
 mapping_module = importlib.import_module('bfrt.ocs_mapping')
 
 
-class FakeTable(object):
+class FakeTable:
     def __init__(self):
         self.entries = []
 
@@ -38,7 +38,7 @@ class FakeTable(object):
         self.entries.append((ingress_port, ucast_egress_port))
 
 
-class FakePipe(object):
+class FakePipe:
     def __init__(self):
         self.SwitchIngress = types.SimpleNamespace(ocs_mapping=FakeTable())
 

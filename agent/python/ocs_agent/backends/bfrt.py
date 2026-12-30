@@ -28,8 +28,7 @@ def unix_time_ns():
 
 def _sde_python_paths(sde_install):
     python_lib = os.path.join(sde_install, 'lib')
-    running_python = 'python{}.{}'.format(
-        sys.version_info[0], sys.version_info[1])
+    running_python = f'python{sys.version_info[0]}.{sys.version_info[1]}'
     candidates = [
         os.path.join(python_lib, running_python, 'site-packages'),
     ]
@@ -55,7 +54,7 @@ def _load_bfrt_client(sde_install=None):
     except ImportError as error:
         raise RuntimeError(
             'BF Runtime Python client is unavailable; set SDE_INSTALL or '
-            'PYTHONPATH to the BF-SDE client packages: {}'.format(error))
+            f'PYTHONPATH to the BF-SDE client packages: {error}') from error
     return gc
 
 
@@ -81,7 +80,7 @@ def _normalize_port_map(value):
             logical_port = int(logical)
         except (TypeError, ValueError):
             raise ValidationError(
-                'logical port keys must be positive integers')
+                'logical port keys must be positive integers') from None
         if (logical_port < 1 or isinstance(device, bool) or
                 not isinstance(device, int) or device < 0):
             raise ValidationError(
@@ -94,11 +93,11 @@ def _normalize_port_map(value):
     expected = list(range(1, len(result) + 1))
     if sorted(result) != expected:
         raise ValidationError(
-            'logical ports must be exactly 1..{}'.format(len(result)))
+            f'logical ports must be exactly 1..{len(result)}')
     return result
 
 
-class BFRTBackend(object):
+class BFRTBackend:
     """Backend for the BF Runtime gRPC server exposed by bf_switchd.
 
     The backend accepts logical directed port pairs. Device-specific dev_port
@@ -205,7 +204,7 @@ class BFRTBackend(object):
                 self._logical_to_device[logical_pair[1]])
         except KeyError:
             raise ValidationError(
-                'Unknown logical port pair {}'.format(logical_pair))
+                f'Unknown logical port pair {logical_pair}') from None
 
     def _logical_pair(self, device_pair):
         try:
@@ -214,8 +213,7 @@ class BFRTBackend(object):
                 self._device_to_logical[device_pair[1]])
         except KeyError:
             raise RuntimeError(
-                'BFRT table contains an unmanaged device port pair {}'.format(
-                    device_pair))
+                f'BFRT table contains an unmanaged device port pair {device_pair}') from None
 
     def _key(self, logical_pair):
         ingress, egress = self._device_pair(logical_pair)
@@ -275,7 +273,7 @@ class BFRTBackend(object):
             return 1
         if transport != 'SEQUENTIAL':
             raise UnsupportedError(
-                'Unsupported BFRT transport {}'.format(transport))
+                f'Unsupported BFRT transport {transport}')
         for pair in ordered:
             key = self._key(pair)
             if operation == 'delete':
@@ -294,8 +292,7 @@ class BFRTBackend(object):
         restored = self.read_pairs('SOFTWARE')
         if restored != previous_pairs:
             raise RuntimeError(
-                'BFRT rollback readback mismatch: expected {}, got {}'.format(
-                    sorted(previous_pairs), sorted(restored)))
+                f'BFRT rollback readback mismatch: expected {sorted(previous_pairs)}, got {sorted(restored)}')
 
     def apply(self, previous_pairs, target_pairs, strategy='FULL',
               delay_us=0, transport='SEQUENTIAL'):
@@ -305,7 +302,7 @@ class BFRTBackend(object):
             raise ValidationError('strategy must be FULL or DELTA')
         if transport not in self.capabilities()['transports']:
             raise UnsupportedError(
-                'Transport {} is not supported by BFRT'.format(transport))
+                f'Transport {transport} is not supported by BFRT')
         previous_pairs = set(previous_pairs)
         target_pairs = set(target_pairs)
         if strategy == 'FULL':
@@ -355,8 +352,7 @@ class BFRTBackend(object):
                 observed = self.read_pairs('SOFTWARE')
                 if observed != target_pairs:
                     raise RuntimeError(
-                        'BFRT readback mismatch: expected {}, got {}'.format(
-                            sorted(target_pairs), sorted(observed)))
+                        f'BFRT readback mismatch: expected {sorted(target_pairs)}, got {sorted(observed)}')
             readback_finished_ns = monotonic_ns()
         except Exception as update_error:
             rollback_started_ns = monotonic_ns()
@@ -373,7 +369,7 @@ class BFRTBackend(object):
             timing['programming_total_us'] = (
                 rollback_finished_ns - started_ns) // 1000
             raise BackendTransitionError(
-                update_error, rollback_error, timing)
+                update_error, rollback_error, timing) from update_error
 
         with self._state_lock:
             self._generation += 1

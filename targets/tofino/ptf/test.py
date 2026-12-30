@@ -14,9 +14,9 @@ INITIAL_MAPPING = [6, 3, 2, 5, 4, 1]
 UPDATED_MAPPING = [2, 1, 4, 3, 6, 5]
 LOGICAL_TO_DEVICE_PORT = dict((port, port) for port in range(1, 7))
 ENDPOINT_IP = dict(
-    (port, '192.0.2.{}'.format(port)) for port in range(1, 7))
+    (port, f'192.0.2.{port}') for port in range(1, 7))
 ENDPOINT_MAC = dict(
-    (port, '02:00:00:00:00:{:02x}'.format(port)) for port in range(1, 7))
+    (port, f'02:00:00:00:00:{port:02x}') for port in range(1, 7))
 
 
 def mapping_pairs(mapping):

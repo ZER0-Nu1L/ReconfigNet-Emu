@@ -10,8 +10,8 @@ MAX_HOSTS = 8
 def load_config(config_file):
     if not os.path.exists(config_file):
         raise ValueError(
-            'Configuration file not found: {}'.format(config_file))
-    with open(config_file, 'r') as file_obj:
+            f'Configuration file not found: {config_file}')
+    with open(config_file) as file_obj:
         raw = json.load(file_obj)
     if not isinstance(raw, dict):
         raise ValueError('Configuration root must be an object')
@@ -32,7 +32,7 @@ def load_config(config_file):
     if num_hosts < 2 or num_hosts > MAX_HOSTS or num_hosts % 2 != 0:
         raise ValueError(
             'P4App model must contain an even number of ports between 2 '
-            'and {}'.format(MAX_HOSTS))
+            f'and {MAX_HOSTS}')
 
     result.update({
         'mode': mode,

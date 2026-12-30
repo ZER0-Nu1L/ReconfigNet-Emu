@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Reproduce both Python binding sets with their pinned compiler environments."""
 
-from __future__ import print_function
 
 import argparse
 import hashlib
@@ -39,7 +38,9 @@ def main():
         from importlib.metadata import version
     except ImportError:
         from pkg_resources import get_distribution
-        version = lambda name: get_distribution(name).version
+
+        def version(name):
+            return get_distribution(name).version
     expected = '1.40.0' if args.flavor == 'legacy' else '1.84.0'
     if version('grpcio-tools') != expected:
         parser.error('Use grpcio-tools==' + expected + ' for ' + args.flavor)
@@ -88,8 +89,7 @@ def main():
                         stream.write(content)
         if args.check and changed:
             raise SystemExit('Bindings differ: ' + ', '.join(changed))
-        print('{} bindings reproducible ({} updated)'.format(
-            args.flavor, len(changed)))
+        print(f'{args.flavor} bindings reproducible ({len(changed)} updated)')
 
 
 if __name__ == '__main__':

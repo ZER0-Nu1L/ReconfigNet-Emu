@@ -1158,8 +1158,8 @@ func (c *CalientTL1) ListPresets(ctx context.Context) ([]string, error) {
 			continue
 		}
 		// Compact mock/wrapper format: "CRSSET::nightly,day;"
-		if idx := strings.Index(upper, "CRSSET::"); idx >= 0 {
-			rest := strings.TrimSuffix(line[idx+len("CRSSET::"):], ";")
+		if prefix, _, ok := strings.Cut(upper, "CRSSET::"); ok {
+			rest := strings.TrimSuffix(line[len(prefix)+len("CRSSET::"):], ";")
 			for token := range strings.SplitSeq(rest, ",") {
 				token = strings.TrimSpace(token)
 				if token != "" {

@@ -4,7 +4,6 @@
 This tool changes the active OCS mapping. Run it only against a test instance.
 """
 
-from __future__ import print_function
 
 import argparse
 import collections

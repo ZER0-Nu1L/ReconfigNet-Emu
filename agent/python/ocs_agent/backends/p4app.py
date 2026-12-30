@@ -1,8 +1,7 @@
+import time
+
 from ocs_agent.backends.base import (
-    BackendPreconditionError,
     BackendTransitionError,
-    BackendUnavailableError,
-    MAX_DELAY_US,
     monotonic_ns,
     validate_delay_us,
 )
@@ -33,7 +32,7 @@ def _entry_pair(entry):
     )
 
 
-class P4AppBackend(object):
+class P4AppBackend:
     def __init__(self, switch):
         self.switch = switch
 
@@ -92,9 +91,9 @@ class P4AppBackend(object):
                 'P4app backend does not expose native batch writes')
         try:
             from p4.v1 import p4runtime_pb2
-        except ImportError:
+        except ImportError as error:
             raise UnsupportedError(
-                'P4Runtime protobuf is unavailable for native batch writes')
+                'P4Runtime protobuf is unavailable for native batch writes') from error
 
         request = p4runtime_pb2.WriteRequest()
         request.device_id = self.switch.sw_conn.device_id
@@ -115,7 +114,7 @@ class P4AppBackend(object):
             return self._native_write(operation, ordered)
         if transport != 'SEQUENTIAL':
             raise UnsupportedError(
-                'Unsupported backend transport {}'.format(transport))
+                f'Unsupported backend transport {transport}')
         for pair in ordered:
             if operation == 'delete':
                 self._delete_pair(pair)
@@ -168,8 +167,7 @@ class P4AppBackend(object):
         restored = self.read_pairs()
         if restored != previous_pairs:
             raise RuntimeError(
-                'Rollback readback mismatch: expected {}, got {}'.format(
-                    sorted(previous_pairs), sorted(restored)))
+                f'Rollback readback mismatch: expected {sorted(previous_pairs)}, got {sorted(restored)}')
 
     def apply(self, previous_pairs, target_pairs, strategy='FULL',
               delay_us=0, transport='SEQUENTIAL'):
@@ -179,8 +177,7 @@ class P4AppBackend(object):
             raise ValidationError('strategy must be FULL or DELTA')
         if transport not in self.capabilities()['transports']:
             raise UnsupportedError(
-                'Transport {} is not supported by this backend'.format(
-                    transport))
+                f'Transport {transport} is not supported by this backend')
 
         previous_pairs = set(previous_pairs)
         target_pairs = set(target_pairs)
@@ -228,8 +225,7 @@ class P4AppBackend(object):
             readback_finished_ns = monotonic_ns()
             if observed != target_pairs:
                 raise RuntimeError(
-                    'Readback mismatch: expected {}, got {}'.format(
-                        sorted(target_pairs), sorted(observed)))
+                    f'Readback mismatch: expected {sorted(target_pairs)}, got {sorted(observed)}')
         except Exception as update_error:
             rollback_started_ns = monotonic_ns()
             try:
@@ -243,7 +239,7 @@ class P4AppBackend(object):
             timing['programming_total_us'] = (
                 rollback_finished_ns - started_ns) // 1000
             raise BackendTransitionError(
-                update_error, rollback_error, timing)
+                update_error, rollback_error, timing) from update_error
 
         timing.update({
             'delete_commit_us': (

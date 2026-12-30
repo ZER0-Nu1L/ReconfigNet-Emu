@@ -48,7 +48,7 @@ class ModelContractTests(unittest.TestCase):
             'UNSUPPORTED': '🚫',
             'OUT_OF_SCOPE': '➖',
         }
-        with open(document_path, 'r', encoding='utf-8') as file_obj:
+        with open(document_path, encoding='utf-8') as file_obj:
             for line in file_obj:
                 if not line.startswith('| `'):
                     continue
@@ -58,15 +58,14 @@ class ModelContractTests(unittest.TestCase):
                 capability_id = columns[1].strip('`')
                 status_match = re.search(r'`([A-Z_]+)`', columns[3])
                 if re.match(r'^[a-z0-9-]+$', capability_id):
-                    self.assertIsNotNone(
-                        status_match,
-                        'Missing capability status for {}'.format(
-                            capability_id))
+                    if status_match is None:
+                        self.fail(
+                            f'Missing capability status for {capability_id}')
                     status = status_match.group(1)
                     self.assertIn(status, status_icons)
                     self.assertTrue(
                         columns[3].startswith(status_icons[status]),
-                        'Wrong status icon for {}'.format(capability_id))
+                        f'Wrong status icon for {capability_id}')
                     document_statuses[capability_id] = status
 
         self.assertEqual(document_statuses, yaml_statuses)
@@ -88,8 +87,11 @@ class ModelContractTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('pyang'), 'pyang is not installed')
     def test_yang_modules_validate_with_pyang(self):
         models_dir = os.path.join(AGENT_DIR, 'models')
+        pyang = shutil.which('pyang')
+        if pyang is None:
+            self.skipTest('pyang is not installed')
         subprocess.check_call([
-            shutil.which('pyang'),
+            pyang,
             '-p', models_dir,
             os.path.join(models_dir, 'openconfig-platform.yang'),
             os.path.join(models_dir, 'oc-optical-switch.yang'),

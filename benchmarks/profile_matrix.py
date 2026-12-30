@@ -6,7 +6,6 @@ Run ``collect`` once while each profile owns the same backend, then pass both
 documents to ``report``.
 """
 
-from __future__ import print_function
 
 import argparse
 import json
@@ -35,7 +34,7 @@ def _run_benchmark(args, concurrency):
         '--warmup', str(args.warmup),
         '--iterations', str(args.iterations),
         '--concurrency', str(concurrency),
-        '--timeout', '{}s'.format(args.timeout),
+        '--timeout', f'{args.timeout}s',
     ]
     output = subprocess.check_output(command)
     return json.loads(output.decode('utf-8'))
@@ -71,22 +70,20 @@ def _write_json(document, path):
 def _load_documents(paths):
     documents = {}
     for path in paths:
-        with open(path, 'r') as file_obj:
+        with open(path) as file_obj:
             document = json.load(file_obj)
         profile = document.get('deployment_profile')
         if profile not in PROFILES:
             raise ValueError(
-                '{} has unsupported deployment profile {}'.format(
-                    path, profile))
+                f'{path} has unsupported deployment profile {profile}')
         if profile in documents:
-            raise ValueError('Duplicate result for {}'.format(profile))
+            raise ValueError(f'Duplicate result for {profile}')
         if document.get('schema') != 'reconfig-net-ocs-frontier-matrix/v2':
-            raise ValueError('{} has an unsupported schema'.format(path))
+            raise ValueError(f'{path} has an unsupported schema')
         expected_protocol = PROFILE_PROTOCOL[profile]
         if document.get('nbi_protocol') != expected_protocol:
             raise ValueError(
-                '{} must use {} for {}'.format(
-                    path, expected_protocol, profile))
+                f'{path} must use {expected_protocol} for {profile}')
         documents[profile] = document
     return documents
 
@@ -105,7 +102,7 @@ def _runs(document):
 def _run(runs, protocol, strategy, concurrency):
     key = (protocol, 'write', strategy, 'NATIVE_BATCH', concurrency)
     if key not in runs:
-        raise ValueError('Missing benchmark run {}'.format(key))
+        raise ValueError(f'Missing benchmark run {key}')
     return runs[key]
 
 
@@ -249,7 +246,7 @@ def main(argv=None):
     try:
         args.run(args)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        raise SystemExit(str(error))
+        raise SystemExit(str(error)) from error
 
 
 if __name__ == '__main__':

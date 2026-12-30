@@ -121,7 +121,8 @@ def main():
         futures = []
         for src in range(1, num_hosts+1):
             for dst in range(1, num_hosts+1):
-                if src == dst: continue
+                if src == dst:
+                    continue
                 futures.append(executor.submit(test_connectivity, src, dst, mode))
       
         # Process results

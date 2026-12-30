@@ -6,7 +6,7 @@ if project_root not in sys.path:
 from config.device_profile import get_host_interface, hostMAC, hostIP, load_config
 
 import argparse
-from scapy.all import IP, Ether, sendp, get_if_hwaddr
+from scapy.all import IP, Ether, sendp
 
 
 def check_root():
@@ -44,7 +44,9 @@ def main():
     src_iface = get_host_interface(src_host_id)
     dst_iface = get_host_interface(dst_host_id)
     sendp(pkt, iface = src_iface, verbose = False)
-    print(f"sending TCP packet from h%s(%s,%s) to h%s(%s,%s)" % (src_host_id, hostIP(src_host_id), src_iface, dst_host_id, hostIP(dst_host_id), dst_iface))
+    print(
+        f"sending TCP packet from h{src_host_id}({hostIP(src_host_id)},{src_iface}) "
+        f"to h{dst_host_id}({hostIP(dst_host_id)},{dst_iface})")
 
 if __name__ == '__main__':
     main()

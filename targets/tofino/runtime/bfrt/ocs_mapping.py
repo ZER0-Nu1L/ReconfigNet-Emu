@@ -54,5 +54,5 @@ def init_ocs_mapping(p4_pipe, initial_mapping, runtime_state, endpoints):
     runtime_state['status'] = 1
     runtime_state['mode'] = 'ocs'
     runtime_state['last_timing'] = timing
-    print("OCS mapping initialized: {}".format(initial_mapping))
+    print(f"OCS mapping initialized: {initial_mapping}")
     return timing

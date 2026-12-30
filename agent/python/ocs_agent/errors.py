@@ -19,8 +19,7 @@ class ConflictError(OcsError):
     def __init__(self, port_name, connection_name):
         OcsError.__init__(
             self,
-            'Port {} is already used by connection {}'.format(
-                port_name, connection_name),
+            f'Port {port_name} is already used by connection {connection_name}',
             {
                 'port_name': port_name,
                 'connection_name': connection_name,

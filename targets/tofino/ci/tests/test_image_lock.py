@@ -14,7 +14,7 @@ if str(CI_DIR) not in sys.path:
 import image_lock
 
 
-class ReleaseFixture(object):
+class ReleaseFixture:
     def __init__(self, lock=None, checksum_override=None):
         self.lock = lock or self.valid_lock()
         self.lock_data = (
@@ -23,8 +23,8 @@ class ReleaseFixture(object):
         digest = checksum_override or hashlib.sha256(
             self.lock_data).hexdigest()
         self.checksums_data = (
-            '{}  release-assets/image-lock.json\n'.format(digest)
-        ).encode('utf-8')
+            f'{digest}  release-assets/image-lock.json\n'
+        ).encode()
 
     @staticmethod
     def valid_lock():

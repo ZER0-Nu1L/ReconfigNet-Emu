@@ -49,14 +49,13 @@ def wait_for_go_agent(process, endpoint, timeout=10):
     while time.time() < deadline:
         if process.poll() is not None:
             raise RuntimeError(
-                'Go Agent exited with status {}'.format(
-                    process.returncode))
+                f'Go Agent exited with status {process.returncode}')
         connection = None
         try:
             connection = socket.create_connection(
                 (host, endpoint['port']), timeout=0.1)
             return
-        except socket.error:
+        except OSError:
             time.sleep(0.05)
         finally:
             if connection is not None:
@@ -132,24 +131,20 @@ def main():
                 config['go_agent']['binary'],
                 '--config', config['path'],
             ], cwd=PROJECT_DIR)
-            print('Starting Go split gRPC Agent process {}'.format(
-                go_process.pid))
+            print(f'Starting Go split gRPC Agent process {go_process.pid}')
             wait_for_go_agent(go_process, config['grpc_api'])
             print('Go split gRPC Agent listener is ready')
         else:
             raise RuntimeError(
-                'Unsupported deployment profile {}'.format(profile))
+                f'Unsupported deployment profile {profile}')
 
         if config['enable_debugger']:
             container = os.environ['HOSTNAME']
-            switch_log = '/tmp/p4app-logs/p4s.{}.log'.format(switch_name)
+            switch_log = f'/tmp/p4app-logs/p4s.{switch_name}.log'
             print('---------------------------------------------------------')
-            print('CLI: docker exec -t -i {} simple_switch_CLI'.format(
-                container))
-            print('Log: docker exec -t -i {} tail -f {}'.format(
-                container, switch_log))
-            print('Debugger: docker exec -t -i {} bm_p4dbg'.format(
-                container))
+            print(f'CLI: docker exec -t -i {container} simple_switch_CLI')
+            print(f'Log: docker exec -t -i {container} tail -f {switch_log}')
+            print(f'Debugger: docker exec -t -i {container} bm_p4dbg')
             print('---------------------------------------------------------')
 
         CLI(net)

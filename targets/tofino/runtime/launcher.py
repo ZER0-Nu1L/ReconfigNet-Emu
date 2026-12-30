@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-from __future__ import print_function
 
 import argparse
 import fcntl
@@ -39,17 +38,19 @@ def _acquire_ownership_lock(config):
     if not isinstance(lock_path, str) or not lock_path:
         raise RuntimeError(
             'backend.ownership_lock_file must be a non-empty string')
-    lock_file = open(lock_path, 'a+')
+    # Keep this descriptor open for the entire launcher lifetime.  Closing it
+    # would release the advisory flock before the Agent stops.
+    lock_file = os.fdopen(
+        os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o666), 'a+')
     try:
         fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except (IOError, OSError):
+    except OSError:
         lock_file.close()
         raise RuntimeError(
-            'Another OCS Agent already owns BFRT lock {}'.format(
-                lock_path))
+            f'Another OCS Agent already owns BFRT lock {lock_path}') from None
     lock_file.seek(0)
     lock_file.truncate()
-    lock_file.write('{}\n'.format(os.getpid()))
+    lock_file.write(f'{os.getpid()}\n')
     lock_file.flush()
     return lock_file
 
@@ -121,17 +122,15 @@ def run(config_path):
                 config['go_agent']['binary'],
                 '--config', config['path'],
             ], cwd=AGENT_DIR)
-            print('Starting Go split gRPC Agent process {}'.format(
-                go_process.pid))
+            print(f'Starting Go split gRPC Agent process {go_process.pid}')
         else:
             raise RuntimeError(
-                'Unsupported deployment profile {}'.format(profile))
+                f'Unsupported deployment profile {profile}')
 
         while not stopping.wait(0.25):
             if go_process is not None and go_process.poll() is not None:
                 raise RuntimeError(
-                    'Go Agent exited with status {}'.format(
-                        go_process.returncode))
+                    f'Go Agent exited with status {go_process.returncode}')
     finally:
         if go_process is not None and go_process.poll() is None:
             go_process.terminate()

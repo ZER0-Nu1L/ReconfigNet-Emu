@@ -7,7 +7,7 @@ import threading
 from ocs_agent.backends.base import BackendTransitionError, monotonic_ns
 
 
-class DedicatedThreadBackend(object):
+class DedicatedThreadBackend:
     """Run southbound calls on one persistent backend-owned thread."""
 
     def __init__(self, backend):
@@ -64,7 +64,7 @@ class DedicatedThreadBackend(object):
         self._executor.shutdown(wait=True)
 
 
-class ThreadDiagnosticsBackend(object):
+class ThreadDiagnosticsBackend:
     """Log per-thread southbound call costs without changing wire timing."""
 
     def __init__(self, backend, path, role):
@@ -90,9 +90,8 @@ class ThreadDiagnosticsBackend(object):
 
     def _write(self, record):
         encoded = json.dumps(record, sort_keys=True) + '\n'
-        with self._write_lock:
-            with open(self.path, 'a') as file_obj:
-                file_obj.write(encoded)
+        with self._write_lock, open(self.path, 'a') as file_obj:
+            file_obj.write(encoded)
 
     def _call(self, method_name, *args, **kwargs):
         started_ns = monotonic_ns()

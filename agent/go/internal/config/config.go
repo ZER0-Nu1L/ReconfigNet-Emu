@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -329,7 +330,7 @@ func Load(path string) (Config, error) {
 
 func requireEOF(decoder *json.Decoder) error {
 	var extra any
-	if err := decoder.Decode(&extra); err == io.EOF {
+	if err := decoder.Decode(&extra); errors.Is(err, io.EOF) {
 		return nil
 	} else if err != nil {
 		return fmt.Errorf("decode trailing config data: %w", err)
@@ -500,7 +501,7 @@ func decodeYAML(path string, target any) error {
 		return err
 	}
 	var extra any
-	if err := decoder.Decode(&extra); err != io.EOF {
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
 		if err == nil {
 			return fmt.Errorf("YAML must contain exactly one document")
 		}

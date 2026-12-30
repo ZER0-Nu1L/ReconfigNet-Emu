@@ -134,7 +134,12 @@ func (m *calientMock) handle(conn net.Conn) {
 				fmt.Fprint(conn, "M 0 DENY SROF N0029;")
 				continue
 			}
-			body := strings.TrimSuffix(strings.TrimSpace(command[strings.Index(command, "::")+2:]), ";")
+			_, body, ok := strings.Cut(command, "::")
+			if !ok {
+				fmt.Fprint(conn, "DENY;")
+				continue
+			}
+			body = strings.TrimSuffix(strings.TrimSpace(body), ";")
 			for pair := range strings.SplitSeq(body, "&") {
 				if strings.Contains(upper, "DLT-CRS-BULK") {
 					delete(m.entries, pair)

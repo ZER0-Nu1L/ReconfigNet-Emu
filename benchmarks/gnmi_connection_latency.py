@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Measure sparse single-connection gNMI create/delete operations."""
 
-from __future__ import print_function
 
 import argparse
+import contextlib
 import json
 import math
 import platform
@@ -80,7 +80,7 @@ def runtime_connection_json(connection):
         connection.far_port_name)
 
 
-class Session(object):
+class Session:
     def __init__(self, target, timeout):
         self.timeout = timeout
         self.channel = grpc.insecure_channel(target)
@@ -150,13 +150,11 @@ class Session(object):
 
     def close(self):
         if self.token:
-            try:
+            with contextlib.suppress(grpc.RpcError):
                 self.operations.ReleaseControl(
                     ocs_operations_pb2.ReleaseControlRequest(
                         lease_token=self.token),
                     timeout=self.timeout)
-            except grpc.RpcError:
-                pass
         self.channel.close()
 
 
@@ -307,5 +305,5 @@ if __name__ == '__main__':
     try:
         main()
     except grpc.RpcError as error:
-        print('gRPC benchmark failed: {}'.format(error), file=sys.stderr)
+        print(f'gRPC benchmark failed: {error}', file=sys.stderr)
         sys.exit(1)

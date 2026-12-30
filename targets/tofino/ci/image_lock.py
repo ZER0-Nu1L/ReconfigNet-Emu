@@ -46,7 +46,7 @@ def _reject_duplicate_keys(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ImageLockError('duplicate image-lock field: {}'.format(key))
+            raise ImageLockError(f'duplicate image-lock field: {key}')
         result[key] = value
     return result
 
@@ -56,7 +56,7 @@ def parse_lock(data):
         lock = json.loads(
             data.decode('utf-8'), object_pairs_hook=_reject_duplicate_keys)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise ImageLockError('invalid image-lock JSON: {}'.format(error))
+        raise ImageLockError(f'invalid image-lock JSON: {error}') from error
     if not isinstance(lock, dict):
         raise ImageLockError('image lock must be a JSON object')
     return lock
@@ -91,8 +91,7 @@ def validate_lock(lock, expected_release=None):
         raise ImageLockError('invalid release tag')
     if expected_release and release != expected_release:
         raise ImageLockError(
-            'release asset contains {}, expected {}'.format(
-                release, expected_release))
+            f'release asset contains {release}, expected {expected_release}')
     if not isinstance(lock['sde_version'], str):
         raise ImageLockError('sde_version must be a string')
     if lock['sde_version'] != release_match.group('sde'):
@@ -108,7 +107,7 @@ def validate_lock(lock, expected_release=None):
     for field in ('container_commit', 'open_p4studio_commit', 'p4c_commit'):
         value = lock[field]
         if not isinstance(value, str) or not COMMIT_RE.fullmatch(value):
-            raise ImageLockError('{} must be a full commit SHA'.format(field))
+            raise ImageLockError(f'{field} must be a full commit SHA')
     return lock
 
 
@@ -116,15 +115,15 @@ def parse_checksums(data):
     try:
         lines = data.decode('utf-8').splitlines()
     except UnicodeDecodeError as error:
-        raise ImageLockError('invalid checksums encoding: {}'.format(error))
+        raise ImageLockError(f'invalid checksums encoding: {error}') from error
 
     result = {}
     for line in lines:
         digest, separator, name = line.partition('  ')
         if not separator or not DIGEST_RE.fullmatch('sha256:' + digest):
-            raise ImageLockError('invalid checksum line: {}'.format(line))
+            raise ImageLockError(f'invalid checksum line: {line}')
         if not name or name in result:
-            raise ImageLockError('invalid or duplicate checksum path: {}'.format(name))
+            raise ImageLockError(f'invalid or duplicate checksum path: {name}')
         result[name] = digest
     return result
 
@@ -132,8 +131,7 @@ def parse_checksums(data):
 def _asset_url(repository, release, asset):
     quoted_release = urllib.parse.quote(release, safe='.-')
     quoted_asset = urllib.parse.quote(asset, safe='.-')
-    return 'https://github.com/{}/releases/download/{}/{}'.format(
-        repository, quoted_release, quoted_asset)
+    return f'https://github.com/{repository}/releases/download/{quoted_release}/{quoted_asset}'
 
 
 def _download(url):
@@ -143,7 +141,7 @@ def _download(url):
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.read()
     except (urllib.error.URLError, TimeoutError) as error:
-        raise ImageLockError('failed to download {}: {}'.format(url, error))
+        raise ImageLockError(f'failed to download {url}: {error}') from error
 
 
 def fetch_release_lock(repository, release, downloader=_download):
@@ -155,12 +153,11 @@ def fetch_release_lock(repository, release, downloader=_download):
     expected_digest = checksums.get(checksum_name)
     if expected_digest is None:
         raise ImageLockError(
-            '{} is absent from checksums.sha256'.format(checksum_name))
+            f'{checksum_name} is absent from checksums.sha256')
     actual_digest = hashlib.sha256(lock_data).hexdigest()
     if actual_digest != expected_digest:
         raise ImageLockError(
-            'image-lock checksum mismatch: expected {}, got {}'.format(
-                expected_digest, actual_digest))
+            f'image-lock checksum mismatch: expected {expected_digest}, got {actual_digest}')
 
     lock = validate_lock(parse_lock(lock_data), expected_release=release)
     return lock_data, lock
@@ -173,7 +170,7 @@ def verify_local_lock(path, repository=DEFAULT_REPOSITORY, downloader=_download)
         repository, local_lock['release'], downloader=downloader)
     if local_data != release_data or local_lock != release_lock:
         raise ImageLockError(
-            '{} is not the exact verified GitHub Release asset'.format(path))
+            f'{path} is not the exact verified GitHub Release asset')
     return local_lock
 
 
@@ -224,7 +221,7 @@ def main(argv=None):
             lock = update_local_lock(
                 args.lock, args.release, repository=args.repository)
     except (ImageLockError, OSError) as error:
-        print('image-lock error: {}'.format(error), file=sys.stderr)
+        print(f'image-lock error: {error}', file=sys.stderr)
         return 1
 
     if args.command == 'verify':

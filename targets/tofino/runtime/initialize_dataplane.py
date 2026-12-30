@@ -1,5 +1,13 @@
 import os
 import sys
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from bfrtcli import bfrt
+
+
+# bfshell injects the runtime object when it executes this script.
+bfrt: Any
 
 
 configured_file = os.environ.get('OCS_CONFIG_FILE')
@@ -71,8 +79,8 @@ runtime_state = {
 init_ocs_mapping(p4_pipe, current_mapping, runtime_state, endpoints)
 bfrt.complete_operations()
 
-print("Installed {} IPv4/MAC endpoint pairs".format(installed_l3_entries))
-print("Initial OCS mapping: {}".format(current_mapping))
+print(f"Installed {installed_l3_entries} IPv4/MAC endpoint pairs")
+print(f"Initial OCS mapping: {current_mapping}")
 
 write_initialization_marker(os.environ.get('OCS_BFRT_INIT_MARKER'))
 if os.environ.get('OCS_BFRT_INIT_MARKER'):

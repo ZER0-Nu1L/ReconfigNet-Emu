@@ -42,19 +42,18 @@ class AgentConfigTests(unittest.TestCase):
         for field in (
                 'agent_runtime', 'enable_rest_api', 'enable_grpc_api',
                 'rest_api', 'device_worker'):
-            with self.subTest(field=field):
-                with self.assertRaisesRegex(
-                        ValueError, 'deprecated OCS configuration fields'):
-                    deployment_profile({
-                        'deployment_profile': GO_SPLIT_GRPC,
-                        field: {},
-                    })
+            with self.subTest(field=field), self.assertRaisesRegex(
+                    ValueError, 'deprecated OCS configuration fields'):
+                deployment_profile({
+                    'deployment_profile': GO_SPLIT_GRPC,
+                    field: {},
+                })
 
     def test_unknown_top_level_fields_are_rejected(self):
         source = os.path.join(
             AGENT_DIR, 'configs', 'p4app',
             'python-monolith-http-direct.json')
-        with open(source, 'r') as file_obj:
+        with open(source) as file_obj:
             data = json.load(file_obj)
         data['unexpected'] = True
         data['model_file'] = os.path.join(
@@ -76,7 +75,7 @@ class AgentConfigTests(unittest.TestCase):
         source = os.path.join(
             AGENT_DIR, 'configs', 'p4app',
             'python-monolith-http-direct.json')
-        with open(source, 'r') as file_obj:
+        with open(source) as file_obj:
             data = json.load(file_obj)
         data['backend'] = {'type': 'bfrt'}
         data['model_file'] = os.path.join(

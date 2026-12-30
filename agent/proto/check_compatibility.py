@@ -5,7 +5,6 @@ No physical device or switch SDK is accessed. Works in Python 3.5 and modern
 Python so the exact same probes can run on both sides of the wire.
 """
 
-from __future__ import print_function
 
 import argparse
 import hashlib
@@ -95,7 +94,7 @@ def messages(values):
     return [pb.PortPair(ingress_port=a, egress_port=b) for a, b in values]
 
 
-class PersistentSwitch(object):
+class PersistentSwitch:
     def __init__(self, state, failure):
         self.state = state
         self.failure = failure
@@ -255,7 +254,7 @@ def stop(process):
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
-            raise RuntimeError('Test process did not stop gracefully')
+            raise RuntimeError('Test process did not stop gracefully') from None
 
 
 def matrix(args):
@@ -265,7 +264,7 @@ def matrix(args):
         failure = os.path.join(temporary, 'failure')
         target = 'unix://' + os.path.join(temporary, 'worker.sock')
         legacy = ['docker', 'run', '--rm', '--network', 'host',
-                  '--user', '{}:{}'.format(os.getuid(), os.getgid()),
+                  '--user', f'{os.getuid()}:{os.getgid()}',
                   '-v', ROOT + ':' + ROOT + ':ro',
                   '-v', temporary + ':' + temporary,
                   '-e', 'PYTHONDONTWRITEBYTECODE=1',

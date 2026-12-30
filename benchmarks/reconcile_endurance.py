@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Run real cached-sync writes across multiple reconciliation periods."""
 
-from __future__ import print_function
 
 import argparse
 import json

@@ -15,7 +15,7 @@ def handle_pkt(pkt):
 
     if IP in pkt:
         ip_layer = pkt[IP]
-        print("IP: srcIP %s -> dstIP %s" % (ip_layer.src, ip_layer.dst))
+        print(f"IP: srcIP {ip_layer.src} -> dstIP {ip_layer.dst}")
     else:
         print("IP layer not found in packet")
 
@@ -31,7 +31,7 @@ def main():
     iface = get_host_interface(args.host)
     print("Sniffing on interface:", iface)
     print("Press Ctrl-C to stop...")
-    sniff(iface=iface, prn=lambda pkt: handle_pkt(pkt))
+    sniff(iface=iface, prn=handle_pkt)
 
 if __name__ == '__main__':
     main()

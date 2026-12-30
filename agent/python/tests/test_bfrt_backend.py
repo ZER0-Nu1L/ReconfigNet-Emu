@@ -26,13 +26,13 @@ PORT_MAP = {
 }
 
 
-class FakeTuple(object):
+class FakeTuple:
     def __init__(self, name, value):
         self.name = name
         self.value = value
 
 
-class FakeKey(object):
+class FakeKey:
     def __init__(self, tuples):
         self.tuples = tuples
 
@@ -41,7 +41,7 @@ class FakeKey(object):
             (item.name, {'value': item.value}) for item in self.tuples)
 
 
-class FakeTable(object):
+class FakeTable:
     def __init__(self, entries=None):
         self.entries = set(entries or ())
         self.calls = []
@@ -74,7 +74,7 @@ class FakeTable(object):
         self.calls.append(('delete', pairs))
         for pair in pairs:
             if pair not in self.entries:
-                raise RuntimeError('missing {}'.format(pair))
+                raise RuntimeError(f'missing {pair}')
             self.entries.remove(pair)
 
     def entry_add(self, target, keys, values):
@@ -85,11 +85,11 @@ class FakeTable(object):
             raise RuntimeError('injected BFRT add failure')
         for pair in pairs:
             if pair in self.entries:
-                raise RuntimeError('duplicate {}'.format(pair))
+                raise RuntimeError(f'duplicate {pair}')
             self.entries.add(pair)
 
 
-class FakeInfo(object):
+class FakeInfo:
     def __init__(self, table):
         self.table = table
 
@@ -99,7 +99,7 @@ class FakeInfo(object):
         return self.table
 
 
-class FakeInterface(object):
+class FakeInterface:
     def __init__(self, table):
         self.table = table
         self.bound = None
@@ -115,16 +115,16 @@ class FakeInterface(object):
         self.closed = True
 
 
-class FakeGC(object):
+class FakeGC:
     def __init__(self, table):
         self.table = table
         self.interface = None
 
-    class Notifications(object):
+    class Notifications:
         def __init__(self, **kwargs):
             self.options = kwargs
 
-    class Target(object):
+    class Target:
         def __init__(self, **kwargs):
             self.options = kwargs
 
@@ -140,12 +140,15 @@ class BFRTBackendTests(unittest.TestCase):
         self.original_loader = bfrt._load_bfrt_client
 
     def tearDown(self):
-        bfrt._load_bfrt_client = self.original_loader
+        bfrt._load_bfrt_client = self.original_loader  # ty: ignore[invalid-assignment]
 
     def backend(self, entries=None, consistency='CACHED_SYNC'):
         table = FakeTable(entries)
         gc = FakeGC(table)
-        bfrt._load_bfrt_client = lambda unused=None: gc
+        def fake_loader(unused=None):
+            return gc
+
+        bfrt._load_bfrt_client = fake_loader  # ty: ignore[invalid-assignment]
         backend = bfrt.BFRTBackend({
             'type': 'bfrt',
             'logical_to_device_port': PORT_MAP,
@@ -163,13 +166,13 @@ class BFRTBackendTests(unittest.TestCase):
             backend.device_state()['readback_source'], 'BFRT_HARDWARE')
 
     def test_detects_client_interface_keyword_compatibility(self):
-        class CurrentClientInterface(object):
+        class CurrentClientInterface:
             def __init__(self, grpc_addr, client_id, device_id,
                          notifications=None, timeout=1, num_tries=5,
                          perform_subscribe=True):
                 pass
 
-        class LegacyClientInterface(object):
+        class LegacyClientInterface:
             def __init__(self, grpc_addr, client_id, device_id,
                          is_master=False, notifications=None, timeout=1,
                          num_tries=5):
@@ -184,8 +187,7 @@ class BFRTBackendTests(unittest.TestCase):
 
     def test_sde_python_paths_prefer_running_python(self):
         with tempfile.TemporaryDirectory() as temporary_dir:
-            running_python = 'python{}.{}'.format(
-                sys.version_info[0], sys.version_info[1])
+            running_python = f'python{sys.version_info[0]}.{sys.version_info[1]}'
             current_site = os.path.join(
                 temporary_dir, 'lib', running_python, 'site-packages')
             legacy_site = os.path.join(
@@ -203,7 +205,7 @@ class BFRTBackendTests(unittest.TestCase):
         self.assertIn(legacy_site, paths)
 
     def test_close_supports_public_and_legacy_stream_teardown(self):
-        class PublicInterface(object):
+        class PublicInterface:
             def __init__(self):
                 self.closed = False
 

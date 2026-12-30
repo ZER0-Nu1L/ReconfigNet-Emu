@@ -17,7 +17,10 @@ class ProtoCompatibilityTests(unittest.TestCase):
         for name in ('device_backend', 'ocs_operations', 'gnmi', 'gnmi_ext'):
             for suffix in ('_pb2', '_pb2_grpc'):
                 module = importlib.import_module('ocs_agent.proto.' + name + suffix)
-                self.assertEqual('modern' in module.__file__.split(os.sep), modern)
+                module_file = module.__file__
+                self.assertIsNotNone(module_file)
+                assert module_file is not None
+                self.assertEqual('modern' in module_file.split(os.sep), modern)
 
     def test_unsupported_runtime_fails_with_installation_guidance(self):
         script = (

@@ -10,9 +10,9 @@ _PORT_RE = re.compile(r'^[0-9]+/[0-9]+$')
 def load_config(config_file):
     """Load and validate an OCS hardware profile."""
     if not os.path.exists(config_file):
-        raise ValueError("Configuration file not found: {}".format(config_file))
+        raise ValueError(f"Configuration file not found: {config_file}")
 
-    with open(config_file, 'r') as file_obj:
+    with open(config_file) as file_obj:
         config = json.load(file_obj)
 
     return validate_config(config)
@@ -63,15 +63,15 @@ def validate_config(config):
         if isinstance(slot, bool) or not isinstance(slot, int) or slot < 1:
             raise ValueError("Endpoint slot must be a positive integer")
         if not isinstance(name, str) or not name:
-            raise ValueError("Endpoint {} has an invalid name".format(slot))
+            raise ValueError(f"Endpoint {slot} has an invalid name")
         if not isinstance(front_panel_port, str) or not _PORT_RE.match(front_panel_port):
-            raise ValueError("Endpoint {} has an invalid front_panel_port".format(slot))
+            raise ValueError(f"Endpoint {slot} has an invalid front_panel_port")
         if isinstance(dev_port, bool) or not isinstance(dev_port, int) or dev_port < 0:
-            raise ValueError("Endpoint {} has an invalid dev_port".format(slot))
+            raise ValueError(f"Endpoint {slot} has an invalid dev_port")
         if not isinstance(ipv4, str) or not ipv4:
-            raise ValueError("Endpoint {} has an invalid ipv4 address".format(slot))
+            raise ValueError(f"Endpoint {slot} has an invalid ipv4 address")
         if mac is not None and (not isinstance(mac, str) or not _MAC_RE.match(mac)):
-            raise ValueError("Endpoint {} has an invalid MAC address".format(slot))
+            raise ValueError(f"Endpoint {slot} has an invalid MAC address")
 
         normalized.append({
             'slot': slot,
@@ -90,7 +90,7 @@ def validate_config(config):
     normalized.sort(key=lambda item: item['slot'])
     expected_slots = list(range(1, len(normalized) + 1))
     if sorted(slots) != expected_slots:
-        raise ValueError("Endpoint slots must be exactly 1..{}".format(len(normalized)))
+        raise ValueError(f"Endpoint slots must be exactly 1..{len(normalized)}")
 
     for label, values in (
             ('endpoint names', names),
@@ -98,7 +98,7 @@ def validate_config(config):
             ('dev_ports', dev_ports),
             ('IPv4 addresses', ipv4_addresses)):
         if len(values) != len(set(values)):
-            raise ValueError("{} must be unique".format(label))
+            raise ValueError(f"{label} must be unique")
 
     configured_num_hosts = config.get('num_hosts', len(normalized))
     if configured_num_hosts != len(normalized):
@@ -121,7 +121,7 @@ def validate_config(config):
 def validate_mapping(mapping, num_hosts):
     """Validate a fixed-point-free, symmetric permutation of 1..N."""
     if not isinstance(mapping, list) or len(mapping) != num_hosts:
-        raise ValueError("new_pi must contain exactly {} slots".format(num_hosts))
+        raise ValueError(f"new_pi must contain exactly {num_hosts} slots")
 
     for value in mapping:
         if isinstance(value, bool) or not isinstance(value, int):
@@ -129,7 +129,7 @@ def validate_mapping(mapping, num_hosts):
 
     expected = list(range(1, num_hosts + 1))
     if sorted(mapping) != expected:
-        raise ValueError("new_pi must be a permutation of 1..{}".format(num_hosts))
+        raise ValueError(f"new_pi must be a permutation of 1..{num_hosts}")
 
     for source_slot, destination_slot in enumerate(mapping, start=1):
         if source_slot == destination_slot:
@@ -146,7 +146,7 @@ def endpoint_by_slot(endpoints, slot):
     try:
         endpoint = endpoints[slot - 1]
     except (IndexError, TypeError):
-        raise ValueError("Unknown endpoint slot {}".format(slot))
+        raise ValueError(f"Unknown endpoint slot {slot}") from None
     if endpoint['slot'] != slot:
         raise ValueError("Endpoint list is not ordered by slot")
     return endpoint
@@ -159,23 +159,23 @@ def get_switch_port(endpoints, slot):
 # Site-neutral Tofino-model helpers retained for the legacy net-util scripts.
 def hostIP(host_id, mask=False, mode='l3'):
     if mode == 'l3':
-        address = "10.0.{}.10".format(host_id)
+        address = f"10.0.{host_id}.10"
     elif mode == 'l2':
-        address = "10.0.10.{}".format(host_id)
+        address = f"10.0.10.{host_id}"
     else:
         raise ValueError("mode must be l2 or l3")
     return address + "/24" if mask else address
 
 
 def hostMAC(host_id):
-    return '00:00:00:00:00:{:02x}'.format(host_id)
+    return f'00:00:00:00:00:{host_id:02x}'
 
 
 def switchMAC(host_id):
-    return '00:aa:bb:00:00:{:02x}'.format(host_id)
+    return f'00:aa:bb:00:00:{host_id:02x}'
 
 
 def get_host_interface(host_id):
     if isinstance(host_id, bool) or not isinstance(host_id, int) or not 1 <= host_id <= 32:
         raise ValueError("host_id must be between 1 and 32")
-    return "veth{}".format(host_id * 2 - 1)
+    return f"veth{host_id * 2 - 1}"

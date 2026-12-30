@@ -6,7 +6,6 @@ HTTP uses one persistent HTTP/1.1 connection per concurrency slot. gRPC uses
 one multiplexed channel, matching the normal usage model for each protocol.
 """
 
-from __future__ import print_function
 
 import argparse
 import collections
@@ -52,7 +51,7 @@ def _transport_value(transport):
     }[transport]
 
 
-class GrpcClient(object):
+class GrpcClient:
     thread_safe = True
 
     def __init__(self, target, timeout, session=None):
@@ -125,7 +124,7 @@ class GrpcClient(object):
         }
 
 
-class HttpClient(object):
+class HttpClient:
     thread_safe = False
 
     def __init__(self, target, timeout, session=None):
@@ -170,12 +169,10 @@ class HttpClient(object):
             value = json.loads(raw.decode('utf-8'))
         except (ValueError, UnicodeDecodeError):
             raise RuntimeError(
-                'HTTP {} returned non-JSON status {}'.format(
-                    path, response.status))
+                f'HTTP {path} returned non-JSON status {response.status}') from None
         if response.status >= 400:
             raise RuntimeError(
-                'HTTP {} failed with {}: {}'.format(
-                    path, response.status, value))
+                f'HTTP {path} failed with {response.status}: {value}')
         return value
 
     def get_permutation(self):
@@ -221,7 +218,7 @@ class HttpClient(object):
         }
 
 
-class ClientGroup(object):
+class ClientGroup:
     def __init__(self, protocol, target, timeout, concurrency):
         client_type = GrpcClient if protocol == 'grpc' else HttpClient
         client_count = 1 if client_type.thread_safe else concurrency
@@ -353,9 +350,9 @@ def benchmark_apply(group, protocol, operation, current, alternate,
             item for item in results if item.get('result') != 'updated']
         if contaminated:
             raise RuntimeError(
-                'Write benchmark was contaminated by {} non-update '
+                f'Write benchmark was contaminated by {len(contaminated)} non-update '
                 'operations; reduce concurrency/iterations or use more '
-                'ports'.format(len(contaminated)))
+                'ports')
     group.call('apply', current, strategy, transport)
     result = _base_result(
         protocol, operation, iterations, concurrency,
@@ -453,11 +450,12 @@ def run_suite(grpc_target, http_target, protocols, operations,
             for operation in ('noop', 'write'):
                 if operation not in operations:
                     continue
-                for strategy in strategies:
-                    runs.append(benchmark_apply(
+                runs.extend(
+                    benchmark_apply(
                         group, protocol, operation, current, alternate,
                         strategy, transport, warmup, iterations,
-                        concurrency))
+                        concurrency)
+                    for strategy in strategies)
         finally:
             group.close()
     return {
