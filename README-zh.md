@@ -15,7 +15,7 @@ Programmable-switch research infrastructure for reconfigurable optical networks.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/ZER0-Nu1L/ReconfigNet-Sim.svg"></a>
+  <a href="LICENSE"><img alt="License: MITNC-1.1" src="https://img.shields.io/badge/License-MITNC--1.1-red.svg"></a>
   <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/p4app.yml"><img alt="P4App" src="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/p4app.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/tofino-model.yml"><img alt="Tofino model" src="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/tofino-model.yml/badge.svg?branch=main"></a>
 </p>
@@ -173,7 +173,7 @@ flowchart LR
 
 ## 许可证与来源说明
 
-项目自行编写的代码和文档使用 [MIT License](LICENSE)。Tofino common P4
+项目自行编写的代码和文档使用 [MIT + No Capture License (MITNC-1.1)](LICENSE)（`LicenseRef-MITNC-1.1`）。Tofino common P4
 源码保留了 Intel 在公开 Open P4 Studio 发布版本中的 Apache-2.0 归属；
 具体来源和本仓库的局部修改记录在[第三方说明](THIRD_PARTY_NOTICES.md)中。
 固定版本的 P4App 子模块则保留其自身的 Apache-2.0 许可证。

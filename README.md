@@ -15,7 +15,7 @@ Programmable-switch research infrastructure for reconfigurable optical networks.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/ZER0-Nu1L/ReconfigNet-Sim.svg"></a>
+  <a href="LICENSE"><img alt="License: MITNC-1.1" src="https://img.shields.io/badge/License-MITNC--1.1-red.svg"></a>
   <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/p4app.yml"><img alt="P4App" src="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/p4app.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/tofino-model.yml"><img alt="Tofino model" src="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/tofino-model.yml/badge.svg?branch=main"></a>
 </p>
@@ -173,7 +173,7 @@ The [Draft/YANG support matrix](docs/ocs-model-support.md), [control semantics](
 
 ## License and Attribution
 
-Project-authored code and documentation are released under the [MIT License](LICENSE).
+Project-authored code and documentation are released under the [MIT + No Capture License (MITNC-1.1)](LICENSE) (`LicenseRef-MITNC-1.1`).
 The Tofino common P4 sources retain Intel's Apache-2.0 attribution from the
 public Open P4 Studio release; the exact provenance and local modifications are
 recorded in [Third-party notices](THIRD_PARTY_NOTICES.md). The pinned P4App

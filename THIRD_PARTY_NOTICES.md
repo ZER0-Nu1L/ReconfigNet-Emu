@@ -1,6 +1,6 @@
 # Third-party notices
 
-ReconfigNet-Sim is distributed under the MIT License in the root
+ReconfigNet-Sim is distributed under the MIT + No Capture License (MITNC-1.1) in the root
 [`LICENSE`](LICENSE) file. The components listed below retain their own
 copyright and license terms.
 

@@ -7,7 +7,7 @@ authors:
     given-names: Andy
 version: "0.1.0"
 repository-code: "https://github.com/ZER0-Nu1L/ReconfigNet-Sim"
-license: MIT
+license-url: "https://github.com/ZER0-Nu1L/ReconfigNet-Sim/blob/main/LICENSE"
 abstract: >-
   A programmable-switch emulation platform for exposing and de-risking
   system-integration problems around reconfigurable optical networks before
