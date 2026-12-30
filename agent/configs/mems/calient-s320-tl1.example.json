@@ -1,8 +1,8 @@
 {
   "mode": "l3",
   "deployment_profile": "go-optical",
-  "model_file": "../tofino/model-6port.yaml",
-  "capability_profile_file": "../tofino/capabilities.yaml",
+  "model_file": "model-6port.yaml",
+  "capability_profile_file": "capabilities.yaml",
   "enable_debugger": false,
   "grpc_api": { "host": "127.0.0.1", "port": 9349 },
   "framed_api": { "host": "127.0.0.1", "port": 9350 },

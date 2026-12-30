@@ -12,13 +12,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/agent"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/backend"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/bfrtclient"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/config"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/observe"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/server"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/timing"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/agent"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/backend"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/bfrtclient"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/config"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/observe"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/server"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/timing"
 	"google.golang.org/grpc"
 )
 

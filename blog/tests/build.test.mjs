@@ -73,7 +73,7 @@ test('production build renders Markdown features and excludes draft content ever
       assert.ok(code?.includes('@misc{wu2026ocscontrolarch,'));
       assert.ok(code.includes('Microsecond Optical Switching. Millisecond Reality.'));
       assert.ok(code.includes('Wu, Changbo and Yu, Zhuolong'));
-      assert.ok(code.includes('https://zer0-nu1l.github.io/ReconfigNet-Sim/en/posts/ocs-control-arch/'));
+      assert.ok(code.includes('https://zer0-nu1l.github.io/ReconfigNet-Emu/en/posts/ocs-control-arch/'));
       citations.push(code);
       const hello = await readFile(path.join(dist, `${lang}/posts/hello-optical-world/index.html`), 'utf8');
       assert.doesNotMatch(hello, /class="article-citation"/);

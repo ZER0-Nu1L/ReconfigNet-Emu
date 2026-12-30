@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "source_repository": "fabric-experiment-runtime",
+  "source_module": "optilever/ocs-agent",
+  "source_commit": "d9ce13a3e4acf60e181fb89bc6e36aaab3450a8f",
+  "target_repository": "ReconfigNet-Emu",
+  "target_module": "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go",
+  "files": [
+    {
+      "source": "ocs-agent/go/internal/backend/types.go",
+      "target": "agent/go/internal/backend/types.go",
+      "source_sha256": "d7a3e89a9a62bd827f98221417e9ed5da8faf8e7e98e01ab903241196923f7c2",
+      "target_sha256": "d7a3e89a9a62bd827f98221417e9ed5da8faf8e7e98e01ab903241196923f7c2"
+    },
+    {
+      "source": "ocs-agent/go/internal/backend/device.go",
+      "target": "agent/go/internal/backend/device.go",
+      "source_sha256": "0c1ac48ffafe67b35d82b3b41c82bf39a068ba8bcc310f644eb0232099dac433",
+      "target_sha256": "195bab0161e55e0b4338d668d193847b699874cb8316ec3c3fd88b5986473004"
+    },
+    {
+      "source": "ocs-agent/go/internal/backend/optical.go",
+      "target": "agent/go/internal/backend/optical.go",
+      "source_sha256": "bd301191b369b41a382fa5bf067becfac6404bba0e557a1d65fe8d347d997842",
+      "target_sha256": "bd301191b369b41a382fa5bf067becfac6404bba0e557a1d65fe8d347d997842"
+    },
+    {
+      "source": "ocs-agent/go/internal/backend/gap.go",
+      "target": "agent/go/internal/backend/gap.go",
+      "source_sha256": "11f086d7f5d1e7a57f5c9fb29ead44084a77c6eca69cd8d7a629979989ab0fe0",
+      "target_sha256": "cbec0ca349f67dd1f38add260a78094c81c7a8bb9f465f897d7bd19995b31a24"
+    },
+    {
+      "source": "ocs-agent/go/internal/backend/calient_tl1.go",
+      "target": "agent/go/internal/backend/calient_tl1.go",
+      "source_sha256": "28e8e26a64b8ccc5902ea4318fcb54bff8bdf9763a9800eec52483431adaf18b",
+      "target_sha256": "d6659736ea92c69ef6b0f329b8ed33b9659907907b45fac02b9d7d493ef6f250"
+    },
+    {
+      "source": "ocs-agent/go/internal/backend/calient_tl1_test.go",
+      "target": "agent/go/internal/backend/calient_tl1_test.go",
+      "source_sha256": "01843610a294a29637373b9d6b753a946280d562ac208b08ff82ed02addcdbcf",
+      "target_sha256": "75c85e167e156de038ff4cbb8c483963612cb4754d908681891048a5339a367a"
+    },
+    {
+      "source": "ocs-agent/go/internal/backend/siph_stub.go",
+      "target": "agent/go/internal/backend/siph_stub.go",
+      "source_sha256": "fab00b7d0e601a90a09ae74aab2a6771fe5c38a5db43ba53751d7d28a88441de",
+      "target_sha256": "e71e3ca491ed1076e78336c9ae8ef3e00a6a9758aeaa685b95cdf4514d34213f"
+    },
+    {
+      "source": "ocs-agent/configs/mems/calient-s320-tl1.example.json",
+      "target": "agent/configs/mems/calient-s320-tl1.example.json",
+      "source_sha256": "5fc3a11d8d04493b9968a1b66d29ad4b1a4ea9ad29ecda25e5c5c3f1d0ff9af9",
+      "target_sha256": "5fc3a11d8d04493b9968a1b66d29ad4b1a4ea9ad29ecda25e5c5c3f1d0ff9af9"
+    },
+    {
+      "source": "ocs-agent/configs/mems/model-6port.yaml",
+      "target": "agent/configs/mems/model-6port.yaml",
+      "source_sha256": "19360045bd76d13e320ee4edebb5de89c2cacf5790c8da597588e4ea5bc5554a",
+      "target_sha256": "19360045bd76d13e320ee4edebb5de89c2cacf5790c8da597588e4ea5bc5554a"
+    },
+    {
+      "source": "ocs-agent/configs/mems/capabilities.yaml",
+      "target": "agent/configs/mems/capabilities.yaml",
+      "source_sha256": "52ec6f3014f95d85e3ef093936c18784a5187fbc015c392676d069d1dd25d625",
+      "target_sha256": "0b93961c222e6c428f9b6298007b6191118765bb2790e0073ce5ea07e186af55"
+    },
+    {
+      "source": "ocs-agent/proto/ocs_operations.proto",
+      "target": "agent/proto/ocs_operations.proto",
+      "source_sha256": "963cb7b8b69b2fd58ec8fc5dfc5640c083d2592bee0b20e58c5c3765f7e119ca",
+      "target_sha256": "5b4feb342b95af4e37e3bfef261a1208e316d9f8003e23a36b98e30a592d9c5b"
+    }
+  ]
+}

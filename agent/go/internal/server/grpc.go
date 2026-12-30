@@ -3,10 +3,10 @@ package server
 import (
 	"net"
 
+	ocsv1 "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/ocsv1"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/agent"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/config"
 	"github.com/openconfig/gnmi/proto/gnmi"
-	ocsv1 "github.com/reconfig-net-sim/ocs-go-agent/gen/ocsv1"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/agent"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/config"
 	"google.golang.org/grpc"
 )
 

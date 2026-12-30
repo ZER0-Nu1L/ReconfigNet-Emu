@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/model"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/model"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

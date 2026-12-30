@@ -1,6 +1,6 @@
 # Third-party notices
 
-ReconfigNet-Sim is distributed under the MIT + No Capture License (MITNC-1.1) in the root
+ReconfigNet-Emu is distributed under the MIT + No Capture License (MITNC-1.1) in the root
 [`LICENSE`](LICENSE) file. The components listed below retain their own
 copyright and license terms.
 
@@ -14,7 +14,7 @@ publicly released Open P4 Studio files below:
   Its functional body matches that upstream file.
 - [`util.p4`](targets/tofino/p4/common/util.p4) is based on
   [`p4_16_programs/common/util.p4`](https://github.com/p4lang/open-p4studio/blob/0e81a468930b6f29ddf7744250b472d709944dcc/pkgsrc/p4-examples/p4_16_programs/common/util.p4).
-  ReconfigNet-Sim keeps two local egress parser/deparser changes needed by
+  ReconfigNet-Emu keeps two local egress parser/deparser changes needed by
   its OCS pipeline; those changes are identified in the file header.
 
 The upstream files are Copyright (C) 2024 Intel Corporation and are licensed
@@ -23,7 +23,7 @@ under the Apache License, Version 2.0. The license text is included in
 
 The Open P4 Studio project is an independent upstream project. Mentioning it
 here is an attribution and provenance record, not an endorsement by Intel or
-an indication that ReconfigNet-Sim is an Intel product.
+an indication that ReconfigNet-Emu is an Intel product.
 
 ## P4App
 

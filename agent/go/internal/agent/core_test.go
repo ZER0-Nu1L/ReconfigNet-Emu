@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	backendv1 "github.com/reconfig-net-sim/ocs-go-agent/gen/backendv1"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/agent"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/apierr"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/backend"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/model"
+	backendv1 "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/backendv1"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/agent"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/apierr"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/backend"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/model"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 )

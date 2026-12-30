@@ -62,13 +62,13 @@ test('BibTeX preserves title capitalization and formats both English authors', (
   assert.equal(formatCitation({
     title: 'Microsecond Optical Switching. Millisecond Reality.',
     author: 'Changbo Wu, Zhuolong Yu', date: '2026-10-19',
-  }, 'ocs-control-arch', 'https://zer0-nu1l.github.io/ReconfigNet-Sim/en/posts/ocs-control-arch/'), `@misc{wu2026ocscontrolarch,
+  }, 'ocs-control-arch', 'https://zer0-nu1l.github.io/ReconfigNet-Emu/en/posts/ocs-control-arch/'), `@misc{wu2026ocscontrolarch,
   title = {{Microsecond Optical Switching. Millisecond Reality.}},
   author = {Wu, Changbo and Yu, Zhuolong},
   year = {2026},
   month = oct,
-  howpublished = {ReconfigNet-Sim Blog},
-  url = {https://zer0-nu1l.github.io/ReconfigNet-Sim/en/posts/ocs-control-arch/}
+  howpublished = {ReconfigNet-Emu Blog},
+  url = {https://zer0-nu1l.github.io/ReconfigNet-Emu/en/posts/ocs-control-arch/}
 }`);
 });
 

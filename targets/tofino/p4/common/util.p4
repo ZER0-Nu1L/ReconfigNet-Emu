@@ -20,7 +20,7 @@
  * Based on the publicly released Open P4 Studio common utilities:
  * https://github.com/p4lang/open-p4studio/blob/main/pkgsrc/p4-examples/p4_16_programs/common/util.p4
  *
- * ReconfigNet-Sim local changes are limited to the empty egress parser and
+ * ReconfigNet-Emu local changes are limited to the empty egress parser and
  * deparser, which preserve the intrinsic metadata and packet emission required
  * by this OCS pipeline. The upstream attribution and license are retained.
  */

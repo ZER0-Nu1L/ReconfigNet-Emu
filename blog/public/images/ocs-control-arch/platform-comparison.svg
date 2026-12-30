@@ -790,7 +790,7 @@ z
     </g>
    </g>
    <g id="text_3">
-    <!-- ReconfigNet-Sim／Intel Tofino -->
+    <!-- ReconfigNet-Emu／Intel Tofino -->
     <g style="fill: #171717" transform="translate(530.99235 60.081995) scale(0.11 -0.11)">
      <defs>
       <path id="NotoSansCJKjp-Regular-52" d="M 640 0
@@ -1046,35 +1046,8 @@ L 1619 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#NotoSansCJKjp-Regular-52"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-65" transform="translate(63.599991 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-63" transform="translate(118.999985 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-6f" transform="translate(169.899979 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-6e" transform="translate(230.499969 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-66" transform="translate(291.59996 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-69" transform="translate(324.099945 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-67" transform="translate(351.59993 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-4e" transform="translate(407.899918 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-65" transform="translate(480.099899 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-74" transform="translate(535.499893 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-2d" transform="translate(573.19989 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-53" transform="translate(607.899887 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-69" transform="translate(667.599884 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-6d" transform="translate(695.099869 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-ff0f" transform="translate(787.69986 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-49" transform="translate(887.699844 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-6e" transform="translate(916.999832 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-74" transform="translate(978.099823 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-65" transform="translate(1015.79982 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-6c" transform="translate(1071.199814 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-20" transform="translate(1099.699799 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-54" transform="translate(1122.099792 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-6f" transform="translate(1181.999786 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-66" transform="translate(1242.599777 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-69" transform="translate(1275.099762 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-6e" transform="translate(1302.599747 0)"/>
-     <use xlink:href="#NotoSansCJKjp-Regular-6f" transform="translate(1363.699738 0)"/>
     </g>
+    <text x="530.99" y="60.08" fill="#171717" font-family="Noto Sans CJK SC, Noto Sans CJK JP, DejaVu Sans, sans-serif" font-size="11" font-weight="400">ReconfigNet-Emu／Intel Tofino</text>
    </g>
    <g id="text_4">
     <!-- 连接请求与设备控制 -->

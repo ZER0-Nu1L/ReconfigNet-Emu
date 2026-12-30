@@ -7,7 +7,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/framed"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/framed"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )

@@ -136,7 +136,7 @@ def _asset_url(repository, release, asset):
 
 def _download(url):
     request = urllib.request.Request(
-        url, headers={'User-Agent': 'ReconfigNet-Sim-image-lock/1'})
+        url, headers={'User-Agent': 'ReconfigNet-Emu-image-lock/1'})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.read()

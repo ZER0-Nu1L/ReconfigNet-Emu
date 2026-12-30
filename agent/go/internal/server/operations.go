@@ -5,10 +5,10 @@ import (
 	"runtime/trace"
 	"strconv"
 
-	ocsv1 "github.com/reconfig-net-sim/ocs-go-agent/gen/ocsv1"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/agent"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/apierr"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/model"
+	ocsv1 "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/ocsv1"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/agent"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/apierr"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/model"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 )

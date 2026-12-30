@@ -1,6 +1,6 @@
 # Protocol sources
 
-`ocs_operations.proto` is the ReconfigNet-Sim operational extension used for the active-writer control lease, permutation batch, runtime mode, explicit device recovery, revision and timing. Every mutation requires `expected_revision` and the `x-ocs-control-lease` gRPC metadata value.
+`ocs_operations.proto` is the ReconfigNet-Emu operational extension used for the active-writer control lease, permutation batch, runtime mode, explicit device recovery, revision and timing. Every mutation requires `expected_revision` and the `x-ocs-control-lease` gRPC metadata value.
 
 `device_backend.proto` is the internal Agent Core -> Device Worker contract. It carries expected and target directed entries plus backend timing; it is not a public controller API.
 
@@ -58,8 +58,8 @@ The Go stubs for both local services are checked in under `agent/go/gen`. Regene
 ```bash
 cd agent/go
 protoc -I ../proto \
-  --go_out=. --go_opt=module=github.com/reconfig-net-sim/ocs-go-agent \
-  --go-grpc_out=. --go-grpc_opt=module=github.com/reconfig-net-sim/ocs-go-agent \
+  --go_out=. --go_opt=module=github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go \
+  --go-grpc_out=. --go-grpc_opt=module=github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go \
   ../proto/ocs_operations.proto \
   ../proto/device_backend.proto
 ```

@@ -18,7 +18,7 @@ hero:
 
 与此同时，**围绕既有 SDN 体系统一模型、接口和多厂商编排，已成为当前 OCS 集成工作的重点方向。** 这条路线可以复用成熟的网络管理能力，但当重构需要跟上应用的通信阶段时，也需要重新检查原有控制流程的时间假设。iPronics 的 Iwan Kartawira（[OCP OCS 子项目负责人之一](https://www.opencompute.org/community/optical-circuit-switching)）与 KDDI 的 Kazuaki Ueda 在 [Optically-Accelerated AI Clusters Enabled by Interoperable Multi-Vendor OCSs: Use Cases and Opportunities](https://drive.google.com/file/d/1ahYwnygxq6vzFGNZWNrXO7r9fLLhCvg7/view) 中明确提出“CPO + OCS + SDN”，将工作负载优化放在 SDN 与 OCS 协同的架构中；其多厂商控制路径由 gNMI 客户端进入设备的 gNMI 服务与通用 YANG 数据存储，再对接厂商 API。统一模型、控制器与既有管理协议，构成了这条集成路线的骨架。
 
-![OCP–IOWN 多厂商 OCS 互操作演示：从厂商专用转换器到通用 OCP-OCS YANG 模型](/ReconfigNet-Sim/images/ocs-control-arch/ocp-multivendor-interop.png)
+![OCP–IOWN 多厂商 OCS 互操作演示：从厂商专用转换器到通用 OCP-OCS YANG 模型](/ReconfigNet-Emu/images/ocs-control-arch/ocp-multivendor-interop.png)
 
 _图 1：多厂商 OCS 的统一控制路线。左侧通过 NETCONF、YANG 数据存储及厂商专用转换器对接设备；右侧由 gNMI 服务与通用 OCP-OCS YANG 数据存储对接厂商 API，简化多厂商接入。原图引自 Iwan Kartawira 与 Kazuaki Ueda 的 [Optically-Accelerated AI Clusters Enabled by Interoperable Multi-Vendor OCSs: Use Cases and Opportunities](https://drive.google.com/file/d/1ahYwnygxq6vzFGNZWNrXO7r9fLLhCvg7/view) 第 11 页“OCP-IOWN Global Forum Interop Demo”，保留原页署名与文献来源。_
 
@@ -26,7 +26,7 @@ _图 1：多厂商 OCS 的统一控制路线。左侧通过 NETCONF、YANG 数�
 
 以传统 3D MEMS 的毫秒级向硅光的亚毫秒级演进为背景，考虑这样一笔账：**假设 OCS 物理重构从 20 ms 降到 200 μs，串行控制路径仍需 5 ms，完整重构的等待就从 25 ms 降到 5.2 ms。器件快了 100 倍，整体只快约 4.8 倍。** 当控制架构仍按较慢的配置周期组织，每次执行却需要跟上通信调度时，沿用的控制路径就会吞掉器件迭代带来的大部分提速空间：**器件已进入微秒级，完整重构仍停留在毫秒级。**
 
-![器件提速 100 倍，完整重构只提速约 4.8 倍](/ReconfigNet-Sim/images/ocs-control-arch/time-budget.svg)
+![器件提速 100 倍，完整重构只提速约 4.8 倍](/ReconfigNet-Emu/images/ocs-control-arch/time-budget.svg)
 
 _图 2：左右两侧分别比较器件重构与完整重构，条形图使用相同的毫秒刻度。物理过程从 20 ms 降到 0.2 ms，串行控制成本始终为 5 ms，其占总等待的比例从 20% 升至约 96%。这是显式假设下的算例，未计端侧恢复。_
 
@@ -58,7 +58,7 @@ OCP 社区正在推动统一模型、多厂商互操作和端到端指标，而�
 
 理解设备报告的结果，需要先区分四个时刻：**收到请求、编程完成、光路稳定、应用可用**。下图展示这些职责及其依赖。
 
-![从规划与调度，到设备执行与路径可用的统一框架](/ReconfigNet-Sim/images/ocs-control-arch/control-framework.svg)
+![从规划与调度，到设备执行与路径可用的统一框架](/ReconfigNet-Emu/images/ocs-control-arch/control-framework.svg)
 
 _图 3：先区分“规划／调度”与“触发／执行”，再局部展开执行部分；返回线表示按接口约定报告结果。_
 ## 时间预算：器件之外，还要等多久？
@@ -123,7 +123,7 @@ T_ready = T_request + T_service + T_apply + T_settle + T_endpoint
 | ② 控制接口与协议 | 通用 RPC／轻量请求—响应协议 | 工具与协议能力、处理成本及维护责任 |
 | ③ 设备执行架构 | 软件：独立 Worker／同进程适配；  <br>器件：逐项驱动／批量提交与多通道控制 | 隔离与交接、配置传输效率、并发能力与反馈依赖 |
 
-![三个设计维度在逐次控制器协调示例中的位置](/ReconfigNet-Sim/images/ocs-control-arch/sdn-control-architecture.svg)
+![三个设计维度在逐次控制器协调示例中的位置](/ReconfigNet-Emu/images/ocs-control-arch/sdn-control-architecture.svg)
 
 _图 4：沿用电交换网络常见集中式 SDN 协调方式的一个 OCS 集成示例，①②③与上表对应。应用经控制器请求设备，设备服务再通过 Worker 调用 SDK，结果沿调用路径返回。_
 
@@ -156,7 +156,7 @@ _图 4：沿用电交换网络常见集中式 SDN 协调方式的一个 OCS 集�
 > - 硅光中的多个调节单元也可以同时工作，但连接经过的各级单元可能相互依赖：前一级还没调好，后一级就无法完成校准。
 >
 
-![MZI 与 3D MEMS 的多通道驱动与反馈](/ReconfigNet-Sim/images/ocs-control-arch/device-parallel-control.svg)
+![MZI 与 3D MEMS 的多通道驱动与反馈](/ReconfigNet-Emu/images/ocs-control-arch/device-parallel-control.svg)
 
 _图 5：两类器件的控制结构示意，省略封装与部分光学元件。箭头分别表示光路、电驱动与观测反馈。_
 
@@ -164,23 +164,23 @@ _图 5：两类器件的控制结构示意，省略封装与部分光学元件�
 ### 把三个选择组合成一种候选分工
 考虑这样一类快速重构场景：资源能够提前分配，设备可以校验授权，SDK 又允许同进程适配。一种值得检验的候选分工是：控制器提前完成资源协调，之后只负责授权、监督与回收；组内代表通过轻量请求—响应协议直接提交；设备在同一进程中完成校验与 SDK 适配，经单写入队列把批量目标交给厂商控制栈；最后由设备按自身驱动并发度和反馈机制落实目标，按约定报告结果。与图 4 相比，这个组合在三个维度上都取了精简端，但它只是众多组合之一——也可以只换其中一项，其余维持原状。
 
-![提前授权、直接提交与同进程适配的候选组合](/ReconfigNet-Sim/images/ocs-control-arch/candidate-architecture.svg)
+![提前授权、直接提交与同进程适配的候选组合](/ReconfigNet-Emu/images/ocs-control-arch/candidate-architecture.svg)
 
 _图 6：三个维度的一种候选组合，与图 4 使用相同角色位置。虚线表示提前授权、监督与回收，实线表示逐次请求、设备调用和结果返回。设备保留校验、单写入队列及厂商运行时；下层并发与收敛能力仍需单独核实。该组合尚未完成端到端验证。_
 
 沿着两幅架构图，可以检查哪些工作提前完成了，哪些交接合并了，哪些设备成本仍然存在。下面先说明实验平台，再看现有证据能支持哪些判断。
 ## 实验平台：用 Intel Tofino 交换机模拟连接变化
-真实 OCS 改变端口之间的光路；ReconfigNet-Sim 则使用 Intel Tofino 可编程交换机，**通过改变哪些端口对能够传包，模拟连接关系的变化。** 具体来说，P4 流水线先确定候选出口，再查询入口与出口之间的许可表：匹配当前连接关系的包才能通过。更新这张表，就能让原有逻辑连接断开、新连接生效，为调度器和控制软件提供可反复修改与观察的平台。
+真实 OCS 改变端口之间的光路；ReconfigNet-Emu 则使用 Intel Tofino 可编程交换机，**通过改变哪些端口对能够传包，模拟连接关系的变化。** 具体来说，P4 流水线先确定候选出口，再查询入口与出口之间的许可表：匹配当前连接关系的包才能通过。更新这张表，就能让原有逻辑连接断开、新连接生效，为调度器和控制软件提供可反复修改与观察的平台。
 
 例如，应用请求把连接从 A—B 改为 A—C，设备就要撤销旧连接的转发许可，并安装目标连接的许可。**应用只发起一次连接请求；设备服务可以先向底层接口提交删除旧许可的操作，等待返回，再提交安装目标许可的操作。** 下文把这种方式称为“删除、安装分两次提交”；把两类操作放进同一底层请求，则称为“合并为一次提交”。每次提交都可以包含多条表项，次数指设备服务调用底层接口的次数。
 
-两侧的控制链路也有可比较之处：应用提交连接目标，设备代理检查并转换，再调用厂商接口执行。ReconfigNet-Sim 中的 Agent 经 BFRT 客户端和厂商运行时 `bf_switchd` 修改许可表，因此能够测量软件处理、内部交接和设备调用，并用实际传包检查效果。
+两侧的控制链路也有可比较之处：应用提交连接目标，设备代理检查并转换，再调用厂商接口执行。ReconfigNet-Emu 中的 Agent 经 BFRT 客户端和厂商运行时 `bf_switchd` 修改许可表，因此能够测量软件处理、内部交接和设备调用，并用实际传包检查效果。
 
-![真实 OCS 与 Intel Tofino 对连接变化的实现对应](/ReconfigNet-Sim/images/ocs-control-arch/platform-comparison.svg)
+![真实 OCS 与 Intel Tofino 对连接变化的实现对应](/ReconfigNet-Emu/images/ocs-control-arch/platform-comparison.svg)
 
-_图 7：两侧接收相同类型的端口连接目标。真实 OCS 改变物理光路；ReconfigNet-Sim 改变端口对的转发许可，模拟逻辑连接的断开与建立。_
+_图 7：两侧接收相同类型的端口连接目标。真实 OCS 改变物理光路；ReconfigNet-Emu 改变端口对的转发许可，模拟逻辑连接的断开与建立。_
 
-这里模拟的是逻辑连通：电链路始终在线，P4 也会解析和处理分组。光功率稳定、误码率（BER）、物理层链路训练和网卡恢复，仍需真实光器件验证。下文采用物理 Intel Tofino-1 上的既有测量，范围遵循[项目边界说明](https://github.com/ZER0-Nu1L/ReconfigNet-Sim/blob/main/docs/ocs-simulation-principles-and-boundaries-zh.md)。
+这里模拟的是逻辑连通：电链路始终在线，P4 也会解析和处理分组。光功率稳定、误码率（BER）、物理层链路训练和网卡恢复，仍需真实光器件验证。下文采用物理 Intel Tofino-1 上的既有测量，范围遵循[项目边界说明](https://github.com/ZER0-Nu1L/ReconfigNet-Emu/blob/main/docs/ocs-simulation-principles-and-boundaries-zh.md)。
 ## 实验观察：沿控制路径改造，等待怎样缩短？
 本节固定采用前文 fast path 的直接提交方式：**客户端直接向设备服务发送连接目标，设备保留权限、目标与版本检查。** 实验没有比较“控制器参与方式”，也没有测量逐次经过独立控制器的成本。在这一前提下，下面沿图3的请求执行顺序，依次看 **②控制接口与协议、③a设备服务的软件交接、③b底层接口调用**；最后持续发包，检查新路径何时开始传包，以及切换期间通信中断了多久。
 
@@ -202,7 +202,7 @@ _图 7：两侧接收相同类型的端口连接目标。真实 OCS 改变物理
 
 完整跨机路径上，**轻量协议与同进程适配组合，使 API 等待均值从3777降到1069 μs**。图8的跨机对照采用同一外部客户端与管理网路径，设备控制 CPU 采用相同的 performance 策略、两个固定核心，主频约1.6 GHz。注意，这里同时改变了北向协议、内部交接和 BFRT 客户端实现，结果反映整套路径的差异。
 
-![轻量协议、同进程适配与合并底层提交的跨机 API 等待](/ReconfigNet-Sim/images/ocs-control-arch/latency-comparison.svg)
+![轻量协议、同进程适配与合并底层提交的跨机 API 等待](/ReconfigNet-Emu/images/ocs-control-arch/latency-comparison.svg)
 
 _图 8：轻量协议与同进程适配先作为组合对照；最下一项再将删除、安装合并为一次底层提交，后文展开。堆叠为 SDK 编程与其余区间的均值，右列为各次重复的 API p99 范围。_
 
@@ -214,7 +214,7 @@ _图 8：轻量协议与同进程适配先作为组合对照；最下一项再�
 
 图9的本机诊断进一步说明剩余成本：当 SDK 之外已降到约140 μs，合并为一次提交后，SDK 仍约491–496 μs，完整 API 均值约632–634 μs，设备接口路径占比接近78%。注意，这个占比属于本机诊断配置；完整跨机候选的 SDK 均值约469 μs、占比为 **57%**，其余区间约351 μs。其余区间的 p99 为 **492–527 μs**。
 
-![设备服务的软件成本与底层提交次数的本机诊断](/ReconfigNet-Sim/images/ocs-control-arch/runtime-cost.svg)
+![设备服务的软件成本与底层提交次数的本机诊断](/ReconfigNet-Emu/images/ocs-control-arch/runtime-cost.svg)
 
 _图 9：本机诊断用于解释成本。左侧展示设备服务实现及运行条件变化后的 SDK 之外区间；右侧对照删除、安装分两次提交与合并为一次提交的 API 组成。虚线处分隔主频、客户端与构建条件的变化。_
 

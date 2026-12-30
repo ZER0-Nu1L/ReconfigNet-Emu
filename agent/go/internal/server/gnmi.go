@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/agent"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/apierr"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/config"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/model"
 	"github.com/openconfig/gnmi/proto/gnmi"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/agent"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/apierr"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/config"
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/model"
 	"google.golang.org/grpc/codes"
 )
 

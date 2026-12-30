@@ -1,8 +1,8 @@
 ---
 import '../styles/site.css';
 import 'katex/dist/katex.min.css';
-import mark from '../../../docs/assets/branding/reconfignet-sim-mark-light.svg?url';
-import darkMark from '../../../docs/assets/branding/reconfignet-sim-mark-dark.svg?url';
+import mark from '../../../docs/assets/branding/reconfignet-emu-mark-light.svg?url';
+import darkMark from '../../../docs/assets/branding/reconfignet-emu-mark-dark.svg?url';
 import { href, otherLanguage, repository, siteName, text, type Language } from '../lib/site';
 
 interface Props {
@@ -30,7 +30,7 @@ const pageTitle = title ? `${title} · ${siteName}` : siteName;
     <meta name="theme-color" content="#151b25" media="(prefers-color-scheme: dark)" />
     <script is:inline>
       (() => {
-        const key = 'reconfignet-sim-theme';
+        const key = 'reconfignet-emu-theme';
         const system = window.matchMedia('(prefers-color-scheme: dark)');
         let preference = null;
         try {
@@ -110,7 +110,7 @@ const pageTitle = title ? `${title} · ${siteName}` : siteName;
     </header>
     <main id="main" class="shell" tabindex="-1"><slot /></main>
     <footer class="site-footer shell">
-      <div><span class="footer-title">ReconfigNet-Sim</span><p>{labels.footer}</p></div>
+      <div><span class="footer-title">ReconfigNet-Emu</span><p>{labels.footer}</p></div>
       <a href={href(`${lang}/rss.xml`)}>RSS <span aria-hidden="true">↗</span></a>
     </footer>
   </body>

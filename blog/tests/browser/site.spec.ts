@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const base = '/ReconfigNet-Sim';
+const base = '/ReconfigNet-Emu';
 
 test('OCS citations are localized, share English BibTeX and remain readable in both themes and print', async ({ page }) => {
   let englishBibtex = '';
@@ -104,8 +104,8 @@ test('articles show localized authors, publication dates and the repository Star
     await expect(page.locator('meta[property="article:modified_time"]')).toHaveCount(0);
     await expect(page.locator('.article-meta time')).toHaveAttribute('datetime', '2026-09-15');
     await expect(page.locator('.article-footer')).toContainText('Enjoy the blog?');
-    await expect(page.getByRole('link', { name: 'Give ReconfigNet-Sim a star' })).toHaveAttribute('href', 'https://github.com/ZER0-Nu1L/ReconfigNet-Sim');
-    await expect(page.locator('.github-stars img')).toHaveAttribute('src', 'https://img.shields.io/github/stars/ZER0-Nu1L/ReconfigNet-Sim?style=social');
+    await expect(page.getByRole('link', { name: 'Give ReconfigNet-Emu a star' })).toHaveAttribute('href', 'https://github.com/ZER0-Nu1L/ReconfigNet-Emu');
+    await expect(page.locator('.github-stars img')).toHaveAttribute('src', 'https://img.shields.io/github/stars/ZER0-Nu1L/ReconfigNet-Emu?style=social');
     await page.goto(`${base}/${lang}/posts/ocs-control-arch/`);
     await expect(page.locator('.article-meta p').first()).toHaveText(lang === 'zh' ? '作者：吴昌博、余卓隆' : 'By: Changbo Wu, Zhuolong Yu');
     await expect(page.locator('.article-dates')).toHaveText(lang === 'zh'
@@ -259,7 +259,7 @@ test('theme follows the system until a manual choice, then persists across pages
 test('saved dark theme is applied before page content is parsed', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.addInitScript(() => {
-    localStorage.setItem('reconfignet-sim-theme', 'dark');
+    localStorage.setItem('reconfignet-emu-theme', 'dark');
     new MutationObserver((_, observer) => {
       if (document.body) {
         document.documentElement.dataset.themeAtBody = document.documentElement.dataset.theme;

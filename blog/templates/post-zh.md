@@ -27,7 +27,7 @@ draft: true
 ## 图片与证据
 
 <!-- Replace the image path and description before previewing. -->
-![描述图中关键信息的替代文本](/ReconfigNet-Sim/images/your-slug/overview.svg)
+![描述图中关键信息的替代文本](/ReconfigNet-Emu/images/your-slug/overview.svg)
 
 *图 1：说明图中比较了什么、怎样阅读，以及必要的实验条件。改编或引用的图片请在此注明[来源](https://example.org/)。*
 

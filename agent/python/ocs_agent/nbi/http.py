@@ -29,7 +29,7 @@ def request_delay_us(data):
         raise ValueError('delay_us must be an integer')
     if not 0 <= value <= MAX_DELAY_US:
         raise ValueError(
-            f'delay_us must be between 0 and {MAX_DELAY_US}')
+            'delay_us must be between 0 and {}'.format(MAX_DELAY_US))
     return value
 
 
@@ -208,7 +208,7 @@ class OCSRequestHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format, *args):
         if self.server.__dict__.get('access_log', False):
-            print(f'REST {self.address_string()} - {format % args}')
+            print('REST {} - {}'.format(self.address_string(), format % args))
 
 
 def create_rest_server(agent, host='127.0.0.1', port=5000,

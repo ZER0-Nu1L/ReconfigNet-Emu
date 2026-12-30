@@ -11,6 +11,12 @@ exclude = [
 [tool.ruff.lint]
 select = ["F", "B", "E7", "E9", "PLW", "UP", "SIM", "PERF"]
 
+[tool.ruff.lint.per-file-ignores]
+# Files executed inside the Python 3.5 P4App container cannot use f-strings.
+"agent/proto/generate_python.py" = ["UP031", "UP032"]
+"agent/python/ocs_agent/**/*.py" = ["UP031", "UP032"]
+"targets/p4app/**/*.py" = ["UP031", "UP032"]
+
 [tool.ty.environment]
 python-version = "3.11"
 

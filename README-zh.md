@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/branding/reconfignet-sim-logo-dark.svg">
-    <img alt="ReconfigNet-Sim" src="docs/assets/branding/reconfignet-sim-logo-light.svg" width="64%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/branding/reconfignet-emu-logo-dark.svg">
+    <img alt="ReconfigNet-Emu" src="docs/assets/branding/reconfignet-emu-logo-light.svg" width="64%">
   </picture>
 </p>
 
@@ -11,16 +11,16 @@ Programmable-switch research infrastructure for reconfigurable optical networks.
 
 <p align="center">
   <a href="README.md"><b>English</b></a>
-  · <a href="https://zer0-nu1l.github.io/ReconfigNet-Sim/zh/">博客</a>
+  · <a href="https://zer0-nu1l.github.io/ReconfigNet-Emu/zh/">博客</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MITNC-1.1" src="https://img.shields.io/badge/License-MITNC--1.1-red.svg"></a>
-  <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/p4app.yml"><img alt="P4App" src="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/p4app.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/tofino-model.yml"><img alt="Tofino model" src="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/tofino-model.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Emu/actions/workflows/p4app.yml"><img alt="P4App" src="https://github.com/ZER0-Nu1L/ReconfigNet-Emu/actions/workflows/p4app.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Emu/actions/workflows/tofino-model.yml"><img alt="Tofino model" src="https://github.com/ZER0-Nu1L/ReconfigNet-Emu/actions/workflows/tofino-model.yml/badge.svg?branch=main"></a>
 </p>
 
-ReconfigNet-Sim 是一个基于可编程交换机、用于低成本研究可重构光网络周边系统集成、控制和部署问题的平台。
+ReconfigNet-Emu 是一个基于可编程交换机、用于低成本研究可重构光网络周边系统集成、控制和部署问题的平台。
 
 ## 项目动机（Motivation）
 
@@ -30,10 +30,10 @@ ReconfigNet-Sim 是一个基于可编程交换机、用于低成本研究可重�
 
 这种稀缺性会形成系统集成空白。调度器、控制器、端侧配置、拓扑假设、部署自动化和故障处理通常需要在真实 OCS 可用前开始开发，而这些环节中的问题可能直到稀缺硬件真正接入时才暴露。
 
-ReconfigNet-Sim 使用可编程交换机进行仿真，让这些问题更早出现。它不是光学验证的替代品，而是一套可持续使用的研究基础设施：用于开发 OCS 周边系统、测量控制行为，并明确哪些结论能够或不能迁移到真实 OCS。
+ReconfigNet-Emu 使用可编程交换机进行仿真，让这些问题更早出现。它不是光学验证的替代品，而是一套可持续使用的研究基础设施：用于开发 OCS 周边系统、测量控制行为，并明确哪些结论能够或不能迁移到真实 OCS。
 
 > [!NOTE]
-> ReconfigNet-Sim 是用于系统集成实验的研究基础设施，不是光学验证的替代品。所有结果都应放在文档明确的模型边界内解释。
+> ReconfigNet-Emu 是用于系统集成实验的研究基础设施，不是光学验证的替代品。所有结果都应放在文档明确的模型边界内解释。
 
 ## 平台覆盖的内容
 
@@ -49,7 +49,7 @@ ReconfigNet-Sim 使用可编程交换机进行仿真，让这些问题更早出�
 
 ## 我们不仿真什么
 
-ReconfigNet-Sim 不仿真或测量：
+ReconfigNet-Emu 不仿真或测量：
 
 - 光传播、插损、光功率、BER 或信号质量；
 - MEMS、硅光等物理交换机制；
@@ -62,7 +62,7 @@ ReconfigNet-Sim 不仿真或测量：
 这些缺失是有意为之。这样可以让模型保持实用，同时不会把包交换机状态包装成光学事实。精确假设见 [OCS 仿真原理与边界](docs/ocs-simulation-principles-and-boundaries-zh.md)。
 
 > [!WARNING]
-> ReconfigNet-Sim 的 packet-level 结果不能直接作为光交换时间、物理链路恢复时间或端到端 OCS 等价性的证据。
+> ReconfigNet-Emu 的 packet-level 结果不能直接作为光交换时间、物理链路恢复时间或端到端 OCS 等价性的证据。
 
 ## 为什么选择 P4？（Why P4?）
 
@@ -147,7 +147,7 @@ flowchart LR
 > [!NOTE]
 > 当前仓库尚未包含公开、可复现的仿真器与真实 OCS 对照结果。任何关于真实 OCS 物理行为的结论，都需要单独标明对应的硬件证据。
 
-在公开 artifact 完成前，ReconfigNet-Sim 不宣称物理等价性。未来的验证报告必须明确设备、拓扑、端侧行为、计时边界、控制路径、L1/L2 事件和原始测量 artifact，而不能只比较一个聚合时延数字。
+在公开 artifact 完成前，ReconfigNet-Emu 不宣称物理等价性。未来的验证报告必须明确设备、拓扑、端侧行为、计时边界、控制路径、L1/L2 事件和原始测量 artifact，而不能只比较一个聚合时延数字。
 
 ## 局限
 

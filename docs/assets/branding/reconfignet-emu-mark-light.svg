@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-labelledby="title desc">
-  <title id="title">ReconfigNet-Sim crossbar mark</title>
+  <title id="title">ReconfigNet-Emu crossbar mark</title>
   <desc id="desc">A programmable switch matrix with four logical ports per side and two highlighted reconfigurable paths.</desc>
   <g fill="none" stroke="#172746" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
     <path d="M40 70H280M40 130H280M40 190H280M40 250H280"/>

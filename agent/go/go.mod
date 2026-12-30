@@ -1,4 +1,4 @@
-module github.com/reconfig-net-sim/ocs-go-agent
+module github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go
 
 go 1.25.0
 

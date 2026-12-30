@@ -33,7 +33,7 @@ COMMON_CONFIG_FIELDS = frozenset((
 def _listener(raw, name, default_port, access_log=False):
     value = raw.get(name, {})
     if not isinstance(value, dict):
-        raise ValueError(f'{name} must be an object')
+        raise ValueError('{} must be an object'.format(name))
     allowed = set(('host', 'port'))
     if access_log:
         allowed.add('access_log')
@@ -45,15 +45,15 @@ def _listener(raw, name, default_port, access_log=False):
     host = value.get('host', '127.0.0.1')
     port = value.get('port', default_port)
     if not isinstance(host, str) or not host:
-        raise ValueError(f'{name}.host must be non-empty')
+        raise ValueError('{}.host must be non-empty'.format(name))
     if (isinstance(port, bool) or not isinstance(port, int) or
             not 1 <= port <= 65535):
-        raise ValueError(f'{name}.port must be between 1 and 65535')
+        raise ValueError('{}.port must be between 1 and 65535'.format(name))
     result = {'host': host, 'port': port}
     if access_log:
         enabled = value.get('access_log', False)
         if not isinstance(enabled, bool):
-            raise ValueError(f'{name}.access_log must be a boolean')
+            raise ValueError('{}.access_log must be a boolean'.format(name))
         result['access_log'] = enabled
     return result
 
@@ -75,7 +75,7 @@ def deployment_profile(raw):
     value = raw.get('deployment_profile')
     if value not in SUPPORTED_DEPLOYMENT_PROFILES:
         raise ValueError(
-            f'deployment_profile must be {PYTHON_MONOLITH_HTTP_DIRECT} or {GO_SPLIT_GRPC}')
+            'deployment_profile must be {} or {}'.format(PYTHON_MONOLITH_HTTP_DIRECT, GO_SPLIT_GRPC))
     return value
 
 
@@ -83,7 +83,7 @@ def _positive_number(raw, name, default):
     value = raw.get(name, default)
     if (isinstance(value, bool) or
             not isinstance(value, (int, float)) or value <= 0):
-        raise ValueError(f'{name} must be positive')
+        raise ValueError('{} must be positive'.format(name))
     return float(value)
 
 

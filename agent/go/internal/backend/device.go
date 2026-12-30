@@ -3,15 +3,14 @@ package backend
 import (
 	"context"
 
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/model"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/model"
 )
 
 // Device is the southbound device the Agent owns.
 //
-// Two implementations exist: the split profile talks to the Python device
-// worker over gRPC (Client), and the
-// direct profile owns the bf_switchd BFRT connection itself (Direct), so the
-// online path has no process hop.
+// Implementations include real optical switch backends (CalientTL1 MEMS,
+// SiPhStub) and programmable-switch emulation backends synced into
+// ReconfigNet-Emu.
 type Device interface {
 	// Close releases the device connection and its client id.
 	Close() error

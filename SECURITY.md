@@ -1,6 +1,6 @@
 # Security policy
 
-ReconfigNet-Sim is a research testbed, not a production control service. Do
+ReconfigNet-Emu is a research testbed, not a production control service. Do
 not use the example configurations or sample credentials as a security
 boundary for a live OCS or switch.
 

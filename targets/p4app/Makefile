@@ -49,10 +49,10 @@ test-go-race:
 
 test-container: test-image
 	docker run --rm --entrypoint /bin/sh \
-		-v "$(REPOSITORY_DIR):/workspace/ReconfigNet-Sim:ro" \
+		-v "$(REPOSITORY_DIR):/workspace/ReconfigNet-Emu:ro" \
 		-w /opt/ocs-agent/python \
 		$(TEST_IMAGE) -c \
-		'PYTHONPATH=/opt/ocs-agent/python:/workspace/ReconfigNet-Sim:/workspace/ReconfigNet-Sim/targets/p4app PYTHONDONTWRITEBYTECODE=1 OCS_REQUIRE_GRPC_TESTS=1 python3 -m unittest discover -s /opt/ocs-agent/python/tests -v'
+		'PYTHONPATH=/opt/ocs-agent/python:/workspace/ReconfigNet-Emu:/workspace/ReconfigNet-Emu/targets/p4app PYTHONDONTWRITEBYTECODE=1 OCS_REQUIRE_GRPC_TESTS=1 python3 -m unittest discover -s /opt/ocs-agent/python/tests -v'
 
 test-models:
 	pyang -p "$(REPOSITORY_DIR)/agent/models" \

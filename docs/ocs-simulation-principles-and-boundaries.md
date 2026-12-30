@@ -8,7 +8,7 @@
 
 ## Purpose
 
-ReconfigNet-Sim provides an executable approximation of the OCS control and integration surface before a real optical switch is available or fully integrated. It is intended to expose scheduler, controller, endpoint and deployment problems early, while keeping every result traceable to what a programmable packet switch can actually reproduce.
+ReconfigNet-Emu provides an executable approximation of the OCS control and integration surface before a real optical switch is available or fully integrated. It is intended to expose scheduler, controller, endpoint and deployment problems early, while keeping every result traceable to what a programmable packet switch can actually reproduce.
 
 The model is useful only when its boundary is explicit. It is neither a virtual optical device nor evidence that packet-switch behavior is physically equivalent to an OCS.
 
@@ -29,7 +29,7 @@ These targets are complementary validation layers. Moving from BMv2/P4App to Tof
 
 A real OCS changes physical connectivity between ports. Its core abstraction is a set of 1:1 cross-connects; it does not inspect Ethernet, IP or transport headers to decide which optical path to use.
 
-ReconfigNet-Sim retains the logical part of that abstraction:
+ReconfigNet-Emu retains the logical part of that abstraction:
 
 - a stable inventory of named logical ports;
 - named bidirectional connections between ports;
@@ -91,7 +91,7 @@ Agent values such as `CONNECTED`, `TUNED`, peer connectivity and port status are
 
 ## Physical and system behavior outside the model
 
-ReconfigNet-Sim does not reproduce:
+ReconfigNet-Emu does not reproduce:
 
 - link down/up signaling and physical link training;
 - NIC, PHY, firmware or driver initialization;

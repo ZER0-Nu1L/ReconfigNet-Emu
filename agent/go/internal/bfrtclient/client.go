@@ -22,7 +22,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	bfruntime "github.com/reconfig-net-sim/ocs-go-agent/gen/bfruntime"
+	bfruntime "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/bfruntime"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"

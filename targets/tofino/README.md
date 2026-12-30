@@ -82,17 +82,17 @@ docker run --rm "$tofino_image" bash -ceu '
 '
 
 docker run --rm \
-  --volume "$repository_root:/workspace/ReconfigNet-Sim:ro" \
+  --volume "$repository_root:/workspace/ReconfigNet-Emu:ro" \
   --volume "$artifact_root/compile:/artifacts" \
-  --workdir /workspace/ReconfigNet-Sim \
+  --workdir /workspace/ReconfigNet-Emu \
   "$tofino_image" \
   bash -ceu \
   'bash targets/tofino/ci/verify-model.sh /artifacts --compile-only'
 
 docker run --rm --privileged \
-  --volume "$repository_root:/workspace/ReconfigNet-Sim:ro" \
+  --volume "$repository_root:/workspace/ReconfigNet-Emu:ro" \
   --volume "$artifact_root/model:/artifacts" \
-  --workdir /workspace/ReconfigNet-Sim \
+  --workdir /workspace/ReconfigNet-Emu \
   "$tofino_image" \
   bash -ceu \
   'OCS_GO_AGENT_BIN=/artifacts/go-bin/ocs-go-agent OCS_CONTROL_BIN=/artifacts/go-bin/ocs-control bash targets/tofino/ci/verify-model.sh /artifacts'
@@ -122,7 +122,7 @@ Create a site-specific copy of [`device-profile.example.json`](runtime/config/de
 ```bash
 export OCS_CONFIG_FILE=/absolute/path/to/device-profile.json
 $SDE/run_bfshell.sh \
-  -b /absolute/path/to/ReconfigNet-Sim/targets/tofino/runtime/initialize_dataplane.py \
+  -b /absolute/path/to/ReconfigNet-Emu/targets/tofino/runtime/initialize_dataplane.py \
   -i
 ```
 

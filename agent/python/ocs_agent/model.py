@@ -24,7 +24,7 @@ class PortInventory:
                 match = _PORT_NAME_RE.match(item)
                 if not match:
                     raise ValidationError(
-                        f'Port name must use port-<slot>: {item}')
+                        'Port name must use port-<slot>: {}'.format(item))
                 normalized.append(Port(item, int(match.group(1))))
                 continue
             if not isinstance(item, dict):
@@ -34,14 +34,14 @@ class PortInventory:
             match = _PORT_NAME_RE.match(name or '')
             if not match:
                 raise ValidationError(
-                    f'Port name must use port-<slot>: {name}')
+                    'Port name must use port-<slot>: {}'.format(name))
             inferred_index = int(match.group(1))
             if index is None:
                 index = inferred_index
             if (isinstance(index, bool) or not isinstance(index, int) or
                     index != inferred_index):
                 raise ValidationError(
-                    f'Port {name} index must be {inferred_index}')
+                    'Port {} index must be {}'.format(name, inferred_index))
             normalized.append(Port(name, index))
 
         normalized.sort(key=lambda port: port.index)
@@ -52,7 +52,7 @@ class PortInventory:
         indexes = [port.index for port in normalized]
         if indexes != expected:
             raise ValidationError(
-                f'Port indexes must be exactly 1..{len(normalized)}')
+                'Port indexes must be exactly 1..{}'.format(len(normalized)))
         names = [port.name for port in normalized]
         if len(names) != len(set(names)):
             raise ValidationError('Port names must be unique')
@@ -74,12 +74,12 @@ class PortInventory:
         try:
             return self._by_name[name]
         except KeyError:
-            raise ValidationError(f'Unknown port {name}') from None
+            raise ValidationError('Unknown port {}'.format(name)) from None
 
     def by_index(self, index):
         if (isinstance(index, bool) or not isinstance(index, int) or
                 not 1 <= index <= len(self._ports)):
-            raise ValidationError(f'Unknown port index {index}')
+            raise ValidationError('Unknown port index {}'.format(index))
         return self._ports[index - 1]
 
 
@@ -132,12 +132,12 @@ class ConnectionSet:
                 raise ValidationError('ConnectionSet requires Connection objects')
             if connection.name in by_name:
                 raise ValidationError(
-                    f'Duplicate connection-name {connection.name}')
+                    'Duplicate connection-name {}'.format(connection.name))
             inventory.require(connection.near_port_name)
             inventory.require(connection.far_port_name)
             if connection.near_port_name == connection.far_port_name:
                 raise ValidationError(
-                    f'Connection {connection.name} must not connect a port to itself')
+                    'Connection {} must not connect a port to itself'.format(connection.name))
             for port_name in (
                     connection.near_port_name, connection.far_port_name):
                 if port_name in occupied:
@@ -170,7 +170,7 @@ class ConnectionSet:
         connection = self.get(name)
         if connection is None:
             raise FailedPreconditionError(
-                f'Unknown connection {name}',
+                'Unknown connection {}'.format(name),
                 {'connection_name': name})
         return connection
 
@@ -220,14 +220,14 @@ class ConnectionSet:
     def from_permutation(cls, inventory, mapping):
         if not isinstance(mapping, list) or len(mapping) != len(inventory):
             raise ValidationError(
-                f'pi must contain exactly {len(inventory)} slots')
+                'pi must contain exactly {} slots'.format(len(inventory)))
         for value in mapping:
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ValidationError('pi entries must be integers')
         expected = list(range(1, len(inventory) + 1))
         if sorted(mapping) != expected:
             raise ValidationError(
-                f'pi must be a permutation of 1..{len(inventory)}')
+                'pi must be a permutation of 1..{}'.format(len(inventory)))
 
         connections = []
         visited = set()
@@ -245,7 +245,7 @@ class ConnectionSet:
             near = inventory.by_index(low).name
             far = inventory.by_index(high).name
             connections.append(Connection(
-                f'conn-{near}-{far}', near, far, True))
+                'conn-{}-{}'.format(near, far), near, far, True))
         return cls(inventory, connections)
 
     def as_list(self, runtime_status='ready', mode='ocs'):

@@ -4,7 +4,7 @@ module oc-optical-switch {
   prefix oc-optical-switch;
 
   organization
-    "ReconfigNet-Sim experimental profile";
+    "ReconfigNet-Emu experimental profile";
   description
     "Experimental realization of the optical switch portion of the OCS API
      working draft. Unsupported leaves remain in the schema so capabilities

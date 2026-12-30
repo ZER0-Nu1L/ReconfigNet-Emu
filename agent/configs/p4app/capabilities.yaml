@@ -16,7 +16,7 @@ gnmi:
       organization: OCP/OpenConfig
       version: draft-profile
     - name: reconfig-net-ocs-p4app-profile
-      organization: ReconfigNet-Sim
+      organization: ReconfigNet-Emu
       version: "2026-08-25"
 
 capabilities:

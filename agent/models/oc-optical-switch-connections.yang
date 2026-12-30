@@ -8,7 +8,7 @@ module oc-optical-switch-connections {
   }
 
   organization
-    "ReconfigNet-Sim experimental profile";
+    "ReconfigNet-Emu experimental profile";
   description
     "Experimental connection data tree derived from the OCS API working
      draft. The P4app capability profile supports bidirectional point-to-point

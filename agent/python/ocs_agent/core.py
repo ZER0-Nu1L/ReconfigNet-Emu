@@ -292,7 +292,7 @@ class OcsAgent:
                 'expected_revision must be a non-negative integer')
         if expected_revision != self._revision:
             raise RevisionConflictError(
-                f'Expected revision {expected_revision} but current revision is {self._revision}',
+                'Expected revision {} but current revision is {}'.format(expected_revision, self._revision),
                 {
                     'expected_revision': expected_revision,
                     'current_revision': self._revision,
@@ -307,7 +307,7 @@ class OcsAgent:
                 self.device_state())
         if self._cache_status != 'READY':
             raise FailedPreconditionError(
-                f'Device cache is {self._cache_status}; recover device state first', self.device_state())
+                'Device cache is {}; recover device state first'.format(self._cache_status), self.device_state())
 
     def _current_device_pairs(self):
         if self._mode == 'ocs':
@@ -488,7 +488,7 @@ class OcsAgent:
                     if error.restored else
                     'Update failed and rollback failed: ')
                 if error.rollback_error is not None:
-                    message += f'{error.update_error}; {error.rollback_error}'
+                    message += '{}; {}'.format(error.update_error, error.rollback_error)
                 else:
                     message += str(error.update_error)
                 apply_error = ApplyError(
@@ -610,7 +610,7 @@ class OcsAgent:
                     target = value
                 else:
                     raise ValidationError(
-                        f'Unknown connection operation {kind}')
+                        'Unknown connection operation {}'.format(kind))
             validation_us = (
                 monotonic_ns() - validation_started_ns) // 1000
             return self._apply_target_locked(
@@ -723,7 +723,7 @@ class OcsAgent:
                 self._capture_backend_state()
                 self._status = 'ready' if error.restored else 'error'
                 apply_error = ApplyError(
-                    f'Mode update failed: {error.update_error}',
+                    'Mode update failed: {}'.format(error.update_error),
                     error.restored)
                 apply_error.request_id = request_id
                 error.timing['queue_wait_us'] = queue_wait_us
@@ -792,7 +792,7 @@ class OcsAgent:
                 self._status = 'error'
                 self._last_error = str(error)
                 raise ApplyError(
-                    f'Device recovery failed: {error}', False) from error
+                    'Device recovery failed: {}'.format(error), False) from error
             self._revision += 1
             self._startup_recovery_required = False
             self._capture_backend_state(success=True)

@@ -14,9 +14,9 @@ def _load_yaml(path):
         import yaml
     except ImportError as error:
         raise ValidationError(
-            f'PyYAML is required to load {path}') from error
+            'PyYAML is required to load {}'.format(path)) from error
     if not os.path.exists(path):
-        raise ValidationError(f'Model file not found: {path}')
+        raise ValidationError('Model file not found: {}'.format(path))
     with open(path) as file_obj:
         data = yaml.safe_load(file_obj)
     if not isinstance(data, dict):
@@ -125,12 +125,12 @@ def load_capability_profile(path):
                 'Each capability must define a non-empty id')
         if capability_id in capability_ids:
             raise ValidationError(
-                f'Duplicate capability id {capability_id}')
+                'Duplicate capability id {}'.format(capability_id))
         capability_ids.add(capability_id)
         status = capability.get('status')
         if status not in CAPABILITY_STATUSES:
             raise ValidationError(
-                f'Capability {capability_id} has invalid status {status}')
+                'Capability {} has invalid status {}'.format(capability_id, status))
 
     gnmi = data.get('gnmi')
     if not isinstance(gnmi, dict):
@@ -152,7 +152,7 @@ def load_capability_profile(path):
         for field in ('name', 'organization', 'version'):
             if not isinstance(model.get(field), str) or not model.get(field):
                 raise ValidationError(
-                    f'Each gNMI model must define {field}')
+                    'Each gNMI model must define {}'.format(field))
         if model['name'] in model_names:
             raise ValidationError(
                 'Duplicate gNMI model {}'.format(model['name']))

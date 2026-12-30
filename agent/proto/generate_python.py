@@ -89,7 +89,7 @@ def main():
                         stream.write(content)
         if args.check and changed:
             raise SystemExit('Bindings differ: ' + ', '.join(changed))
-        print(f'{args.flavor} bindings reproducible ({len(changed)} updated)')
+        print('%s bindings reproducible (%d updated)' % (args.flavor, len(changed)))
 
 
 if __name__ == '__main__':

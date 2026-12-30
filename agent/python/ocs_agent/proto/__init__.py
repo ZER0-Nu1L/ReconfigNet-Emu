@@ -14,5 +14,4 @@ if _major == 7:
     __path__[:] = [os.path.join(os.path.dirname(__file__), 'modern')]
 elif _major != 3:
     raise ImportError(
-        f'Unsupported protobuf {_protobuf_version}; install the modern or legacy requirements '
-        'as a complete environment')
+        'Unsupported protobuf {}; install the modern or legacy requirements as a complete environment'.format(_protobuf_version))

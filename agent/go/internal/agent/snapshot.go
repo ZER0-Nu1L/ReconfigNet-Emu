@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/apierr"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/apierr"
 	"google.golang.org/grpc/codes"
 )
 

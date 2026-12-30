@@ -27,7 +27,7 @@ export function formatCitation(post, slug, url) {
   author = {${authors}},
   year = {${post.date.slice(0, 4)}},
   month = ${month},
-  howpublished = {ReconfigNet-Sim Blog},
+  howpublished = {ReconfigNet-Emu Blog},
   url = {${url}}
 }`;
 }

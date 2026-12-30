@@ -124,7 +124,7 @@ class DeviceBackendService(
                 response.success = False
                 response.restored = False
                 response.error_code = 'FAILED_PRECONDITION'
-                response.error = f'Device cache is {self._cache_status}'
+                response.error = 'Device cache is {}'.format(self._cache_status)
                 response.timing.device_worker_total_us = (
                     monotonic_ns() - started_ns) // 1000
                 return self._fill_state(response)
@@ -296,7 +296,7 @@ def create_device_worker_server(backend, target, max_workers=4,
     server.ocs_device_service = service
     if not server.add_insecure_port(target):
         raise RuntimeError(
-            f'Unable to bind Device Worker on {target}')
+            'Unable to bind Device Worker on {}'.format(target))
     return server
 
 

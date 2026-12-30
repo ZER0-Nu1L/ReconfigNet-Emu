@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	ocsv1 "github.com/reconfig-net-sim/ocs-go-agent/gen/ocsv1"
+	ocsv1 "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/ocsv1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"

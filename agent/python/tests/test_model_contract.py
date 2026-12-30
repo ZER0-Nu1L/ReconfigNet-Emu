@@ -34,7 +34,7 @@ class ModelContractTests(unittest.TestCase):
                 REPOSITORY_DIR, 'docs',
                 'ocs-model-support.md'),
             os.path.join(
-                '/workspace/ReconfigNet-Sim', 'docs',
+                '/workspace/ReconfigNet-Emu', 'docs',
                 'ocs-model-support.md'),
         ]
         document_path = next(

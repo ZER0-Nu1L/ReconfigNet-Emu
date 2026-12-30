@@ -1,12 +1,12 @@
 # Guard-Delay Timing Accuracy and Capability Boundaries
 
-> **Summary**: With monotonic spin-wait optimization, ReconfigNet-Sim's Go control plane achieves sub-microsecond software guard waits (**~270 ns median at a 200 ns target**). However, software wait accuracy is distinct from end-to-end reconfiguration time: rewriting switch forwarding entries itself takes roughly **690–779 μs (~0.7 ms)**—more than three orders of magnitude longer—and must be accounted for separately.
+> **Summary**: With monotonic spin-wait optimization, ReconfigNet-Emu's Go control plane achieves sub-microsecond software guard waits (**~270 ns median at a 200 ns target**). However, software wait accuracy is distinct from end-to-end reconfiguration time: rewriting switch forwarding entries itself takes roughly **690–779 μs (~0.7 ms)**—more than three orders of magnitude longer—and must be accounted for separately.
 
 ---
 
 ## 1. Separating Three Distinct Time Components
 
-When evaluating reconfiguration overhead in ReconfigNet-Sim, three separate quantities must not be conflated:
+When evaluating reconfiguration overhead in ReconfigNet-Emu, three separate quantities must not be conflated:
 
 1. **Software guard wait (`guard_delay` / `actual_gap_ns`)**
    - The intentional delay inserted between deleting old forwarding entries and installing new ones to emulate an optical dead-time window.
@@ -15,7 +15,7 @@ When evaluating reconfiguration overhead in ReconfigNet-Sim, three separate quan
    - The inherent RPC and ASIC programming latency required to delete old entries and write new ones.
    - On an embedded switch control CPU, two-phase delete + install takes roughly **690–779 μs**; a single atomic write (`g = 0`) still takes **~438–443 μs**.
 3. **Physical optical switching time (`P`)**
-   - The physical actuation and signal-settling time of real MEMS, silicon-photonics, or liquid-crystal switches. ReconfigNet-Sim emulates topology changes on packet switches and **does not model optical hardware physics**.
+   - The physical actuation and signal-settling time of real MEMS, silicon-photonics, or liquid-crystal switches. ReconfigNet-Emu emulates topology changes on packet switches and **does not model optical hardware physics**.
 
 > **Reporting boundary**: Observing `actual_gap_ns = 270 ns` confirms only that the software wait reached sub-microsecond resolution—not that the switch reconfigured in 270 ns. At `g = 200 ns`, the software wait accounts for **~0.039%** of total table-programming time (`~700 μs`), while **99.96%** is control-plane table updates.
 

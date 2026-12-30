@@ -1,6 +1,6 @@
 # Deploying the blog to GitHub Pages
 
-The public site is <https://zer0-nu1l.github.io/ReconfigNet-Sim/>. English and
+The public site is <https://zer0-nu1l.github.io/ReconfigNet-Emu/>. English and
 Chinese articles live under `/en/` and `/zh/`. Astro's `site` and `base` in
 `astro.config.mjs` must match that origin and project path.
 
@@ -12,13 +12,13 @@ Pages site are:
 
 ```sh
 gh auth status
-gh api repos/ZER0-Nu1L/ReconfigNet-Sim/pages
-gh api --method PUT repos/ZER0-Nu1L/ReconfigNet-Sim/pages \
+gh api repos/ZER0-Nu1L/ReconfigNet-Emu/pages
+gh api --method PUT repos/ZER0-Nu1L/ReconfigNet-Emu/pages \
   -f build_type=workflow
 ```
 
 If the GET returns 404 because Pages has never been enabled, create the site
-with `gh api --method POST repos/ZER0-Nu1L/ReconfigNet-Sim/pages -f build_type=workflow`.
+with `gh api --method POST repos/ZER0-Nu1L/ReconfigNet-Emu/pages -f build_type=workflow`.
 The `github-pages` environment must allow deployments from `main`; retain any
 configured environment approval rules.
 No additional deployment token is needed: the workflow uses `GITHUB_TOKEN`
@@ -29,7 +29,7 @@ Use HTTPS for the public URL. If the Pages API already reports
 successful deployment, enable it with:
 
 ```sh
-gh api --method PUT repos/ZER0-Nu1L/ReconfigNet-Sim/pages -F https_enforced=true
+gh api --method PUT repos/ZER0-Nu1L/ReconfigNet-Emu/pages -F https_enforced=true
 ```
 
 If GitHub reports "The certificate does not exist yet", allow certificate
@@ -91,17 +91,17 @@ Manual runs on other branches perform checks only; the deploy job requires
 
 ## Google Search Console
 
-Use a URL-prefix property for `https://zer0-nu1l.github.io/ReconfigNet-Sim/`.
+Use a URL-prefix property for `https://zer0-nu1l.github.io/ReconfigNet-Emu/`.
 The HTML-file ownership check uses `public/google2939badf67338db7.html`;
 Astro copies it unchanged to the output root, so the deployed URL is
-<https://zer0-nu1l.github.io/ReconfigNet-Sim/google2939badf67338db7.html>.
+<https://zer0-nu1l.github.io/ReconfigNet-Emu/google2939badf67338db7.html>.
 Keep this file in future deployments, including after ownership is verified.
 
 After deployment, confirm that the URL returns HTTP 200 with the exact
 verification text and no redirect, then click **Verify** in Search Console.
 The repository deploys the file; it does not complete the Google-account step.
 Once verified, submit
-<https://zer0-nu1l.github.io/ReconfigNet-Sim/sitemap-index.xml>
+<https://zer0-nu1l.github.io/ReconfigNet-Emu/sitemap-index.xml>
 under **Sitemaps**, then use **URL inspection** to request indexing for the
 English and Chinese article URLs. Google decides whether and when to index them.
 
@@ -119,7 +119,7 @@ User-agent: *
 Allow: /
 
 Sitemap: https://zer0-nu1l.github.io/sitemap.xml
-Sitemap: https://zer0-nu1l.github.io/ReconfigNet-Sim/sitemap-index.xml
+Sitemap: https://zer0-nu1l.github.io/ReconfigNet-Emu/sitemap-index.xml
 ```
 
 The first sitemap retains discovery of the existing user-site pages; the
@@ -153,9 +153,9 @@ under that account, even when the project's own `cname` is null. Inspect both:
 ```sh
 gh api repos/ZER0-Nu1L/ZER0-Nu1L.github.io/pages \
   --jq '{cname,html_url,https_enforced}'
-gh api repos/ZER0-Nu1L/ReconfigNet-Sim/pages \
+gh api repos/ZER0-Nu1L/ReconfigNet-Emu/pages \
   --jq '{cname,html_url,build_type,https_enforced}'
-curl -I https://zer0-nu1l.github.io/ReconfigNet-Sim/
+curl -I https://zer0-nu1l.github.io/ReconfigNet-Emu/
 ```
 
 On 2026-10-18 the user site had an obsolete custom domain,
@@ -186,10 +186,10 @@ redirect after the server stops returning it.
 After a successful deployment, confirm that the root enters the English
 site and these URLs return the expected content without an old-domain redirect:
 
-- <https://zer0-nu1l.github.io/ReconfigNet-Sim/en/>
-- <https://zer0-nu1l.github.io/ReconfigNet-Sim/zh/>
-- <https://zer0-nu1l.github.io/ReconfigNet-Sim/en/posts/hello-optical-world/>
-- <https://zer0-nu1l.github.io/ReconfigNet-Sim/zh/posts/hello-optical-world/>
+- <https://zer0-nu1l.github.io/ReconfigNet-Emu/en/>
+- <https://zer0-nu1l.github.io/ReconfigNet-Emu/zh/>
+- <https://zer0-nu1l.github.io/ReconfigNet-Emu/en/posts/hello-optical-world/>
+- <https://zer0-nu1l.github.io/ReconfigNet-Emu/zh/posts/hello-optical-world/>
 - Both language-specific `rss.xml` feeds and `sitemap-index.xml`.
 
 Check styles, images, language switching, the theme switch and mobile layout.

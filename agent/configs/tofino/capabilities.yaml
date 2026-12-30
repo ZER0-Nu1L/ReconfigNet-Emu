@@ -8,7 +8,7 @@ gnmi:
     - {name: openconfig-platform, organization: OpenConfig, version: draft-profile}
     - {name: oc-optical-switch, organization: OCP/OpenConfig, version: draft-profile}
     - {name: oc-optical-switch-connections, organization: OCP/OpenConfig, version: draft-profile}
-    - {name: reconfig-net-ocs-tofino-profile, organization: ReconfigNet-Sim, version: "2026-08-27"}
+    - {name: reconfig-net-ocs-tofino-profile, organization: ReconfigNet-Emu, version: "2026-08-27"}
 
 capabilities:
   - {id: optical-switch-state, draft-area: optical-switch, status: SUPPORTED, source: agent-snapshot}

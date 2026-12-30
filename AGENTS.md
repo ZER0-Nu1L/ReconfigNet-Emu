@@ -45,8 +45,8 @@ file adds only automation-specific working rules.
 
 - Follow [`blog/deployment.md`](blog/deployment.md) for GitHub Pages setup,
   CLI publication, domain troubleshooting, verification and rollback.
-- The public site is `https://zer0-nu1l.github.io/ReconfigNet-Sim/`. Preserve
-  Astro's matching `site` and `/ReconfigNet-Sim` base path.
+- The public site is `https://zer0-nu1l.github.io/ReconfigNet-Emu/`. Preserve
+  Astro's matching `site` and `/ReconfigNet-Emu` base path.
 - Pages uses GitHub Actions and publishes only from `main` through the Blog
   workflow. A feature-branch or PR run checks the site but does not deploy it.
 - Keep `blog/writing/`, `node_modules/`, `dist/`, browser reports and private

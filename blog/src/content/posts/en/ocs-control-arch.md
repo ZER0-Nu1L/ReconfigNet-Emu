@@ -18,7 +18,7 @@ Optical circuit switches (OCSs) are moving into sub-millisecond reconfiguration.
 
 Meanwhile, **unified models, interfaces, and multi-vendor orchestration within existing SDN systems have become a major focus of OCS integration.** This approach reuses mature network management capabilities. When reconfiguration must keep up with application communication phases, it also requires revisiting the timing assumptions of existing control workflows. In [Optically-Accelerated AI Clusters Enabled by Interoperable Multi-Vendor OCSs: Use Cases and Opportunities](https://drive.google.com/file/d/1ahYwnygxq6vzFGNZWNrXO7r9fLLhCvg7/view), Iwan Kartawira of iPronics ([a co-lead of the OCP OCS sub-project](https://www.opencompute.org/community/optical-circuit-switching)) and Kazuaki Ueda of KDDI explicitly propose “CPO + OCS + SDN,” placing workload optimization within a joint SDN and OCS architecture. Their multi-vendor control path runs from a gNMI client to a gNMI service and generic YANG datastore, then to vendor APIs. Unified models, controllers, and established management protocols form the backbone of this integration approach.
 
-![OCP–IOWN multi-vendor OCS interoperability demo, from vendor-specific converters to a generic OCP-OCS YANG model](/ReconfigNet-Sim/images/ocs-control-arch/ocp-multivendor-interop.png)
+![OCP–IOWN multi-vendor OCS interoperability demo, from vendor-specific converters to a generic OCP-OCS YANG model](/ReconfigNet-Emu/images/ocs-control-arch/ocp-multivendor-interop.png)
 
 _Figure 1: A unified control approach for multi-vendor OCSs. Left: NETCONF, a YANG datastore, and vendor-specific converters connect to devices. Right: a gNMI service and generic OCP-OCS YANG datastore connect to vendor APIs, simplifying multi-vendor integration. Original slide from Iwan Kartawira and Kazuaki Ueda's [Optically-Accelerated AI Clusters Enabled by Interoperable Multi-Vendor OCSs: Use Cases and Opportunities](https://drive.google.com/file/d/1ahYwnygxq6vzFGNZWNrXO7r9fLLhCvg7/view), slide 11, “OCP-IOWN Global Forum Interop Demo.” The original attribution and literature credit are retained._
 
@@ -26,7 +26,7 @@ When an OCS reconfigures frequently across communication phases, however, **carr
 
 Against the transition from millisecond-scale 3D MEMS to sub-millisecond silicon photonics, consider this calculation: **if physical OCS reconfiguration falls from 20 ms to 200 μs while serial control still takes 5 ms, full reconfiguration falls from 25 ms to 5.2 ms. The physical device becomes 100× faster; the full operation becomes only about 4.8× faster.** A control architecture organized around slower configuration cycles can consume most of the gains from faster devices when execution must keep up with communication scheduling: **the device has reached microseconds, while full reconfiguration remains in milliseconds.**
 
-![Physical reconfiguration becomes 100 times faster, while full reconfiguration becomes only about 4.8 times faster](/ReconfigNet-Sim/images/ocs-control-arch/en/time-budget.svg)
+![Physical reconfiguration becomes 100 times faster, while full reconfiguration becomes only about 4.8 times faster](/ReconfigNet-Emu/images/ocs-control-arch/en/time-budget.svg)
 
 _Figure 2: Physical and full reconfiguration are compared on identical millisecond scales. Physical reconfiguration falls from 20 ms to 0.2 ms while serial control stays at 5 ms, raising control's share of total waiting time from 20% to about 96%. This is a calculation under explicit assumptions; endpoint recovery is excluded._
 
@@ -58,7 +58,7 @@ Execution usually begins with a connection request. After any necessary coordina
 
 Interpreting a device's result requires distinguishing four milestones: **request received, programming completed, optical path settled, and application ready**. The figure below shows the responsibilities and their dependencies.
 
-![A common framework from planning and scheduling to device execution and path readiness](/ReconfigNet-Sim/images/ocs-control-arch/en/control-framework.svg)
+![A common framework from planning and scheduling to device execution and path readiness](/ReconfigNet-Emu/images/ocs-control-arch/en/control-framework.svg)
 
 _Figure 3: Planning/scheduling and triggering/execution are distinguished first, then execution is expanded. Return arrows report results according to the interface contract._
 
@@ -124,7 +124,7 @@ Following a request from the application to the device raises three questions: m
 | ② Control interface and protocol | General-purpose RPC / lightweight request–response protocol | Tools and protocol capabilities, processing cost, and maintenance responsibility |
 | ③ Device execution architecture | Software: separate Worker / in-process adaptation; <br>Device: individual actuation / batched submission and multichannel control | Isolation and handoffs, configuration transfer efficiency, concurrency, and feedback dependencies |
 
-![The three design dimensions in an example with controller coordination on every request](/ReconfigNet-Sim/images/ocs-control-arch/en/sdn-control-architecture.svg)
+![The three design dimensions in an example with controller coordination on every request](/ReconfigNet-Emu/images/ocs-control-arch/en/sdn-control-architecture.svg)
 
 _Figure 4: One OCS integration example following centralized SDN coordination common in packet networks. The labels ①②③ correspond to the table. The application requests the device through a controller; the device service calls the SDK through a Worker; results return along the call path._
 
@@ -162,7 +162,7 @@ After reducing software handoffs, device execution still needs inspection: how m
 >
 > - Multiple tuning elements in silicon photonics can also operate simultaneously, but stages along a connection may depend on one another. A downstream stage may need an upstream stage to settle before it can finish calibration.
 
-![Multichannel drive and feedback for MZI and 3D MEMS devices](/ReconfigNet-Sim/images/ocs-control-arch/en/device-parallel-control.svg)
+![Multichannel drive and feedback for MZI and 3D MEMS devices](/ReconfigNet-Emu/images/ocs-control-arch/en/device-parallel-control.svg)
 
 _Figure 5: Control structures for two device types, with packaging and some optical elements omitted. Arrows distinguish optical paths, electrical drive, and feedback._
 
@@ -172,7 +172,7 @@ Device execution time can therefore be broken down into command submission, conf
 
 Consider a fast-reconfiguration use case where resources can be allocated in advance, the device can validate authorization, and the SDK supports in-process adaptation. One candidate worth testing has the controller coordinate resources beforehand, then handle authorization, supervision, and reclamation. A group representative submits directly over a lightweight request–response protocol. The device validates and adapts SDK calls in one process, submitting batched targets to the vendor control stack through a single-writer queue. The device applies the target using its own drive concurrency and feedback mechanisms and reports the agreed result. Compared with Figure 4, this combination streamlines all three dimensions, but it is one of many possibilities. Individual choices can also change independently.
 
-![A candidate combining preauthorization, direct submission, and in-process adaptation](/ReconfigNet-Sim/images/ocs-control-arch/en/candidate-architecture.svg)
+![A candidate combining preauthorization, direct submission, and in-process adaptation](/ReconfigNet-Emu/images/ocs-control-arch/en/candidate-architecture.svg)
 
 _Figure 6: One combination of the three design dimensions, with roles in the same positions as Figure 4. Dashed lines indicate preauthorization, supervision, and reclamation; solid lines indicate per-request submissions, device calls, and results. The device retains validation, a single-writer queue, and the vendor runtime. Lower-level concurrency and convergence still need separate verification. This combination has not been validated end to end._
 
@@ -180,17 +180,17 @@ The two architecture diagrams help identify work moved ahead of time, handoffs m
 
 ## Experimental Platform: Emulating Connection Changes with Intel Tofino
 
-A physical OCS changes optical paths between ports. ReconfigNet-Sim uses an Intel Tofino programmable switch to **emulate connection changes by changing which port pairs may forward packets**. The P4 pipeline first selects a candidate egress, then checks a permission table for the ingress–egress pair. Only packets permitted by the current connection mapping pass. Updating that table disconnects an old logical connection and enables a new one, providing a repeatable platform for schedulers and control software.
+A physical OCS changes optical paths between ports. ReconfigNet-Emu uses an Intel Tofino programmable switch to **emulate connection changes by changing which port pairs may forward packets**. The P4 pipeline first selects a candidate egress, then checks a permission table for the ingress–egress pair. Only packets permitted by the current connection mapping pass. Updating that table disconnects an old logical connection and enables a new one, providing a repeatable platform for schedulers and control software.
 
 For example, if an application requests a change from A–B to A–C, the device revokes the old forwarding permission and installs the target permission. **The application sends only one connection request. The device service may submit deletion of the old permissions to the low-level API, wait for its reply, then submit installation of the target permissions.** We call this “separate deletion and installation submissions.” Putting both operations into one low-level request is a “combined submission.” Either submission can contain multiple entries; the count refers to calls from the device service to the low-level API.
 
-The two control paths have comparable responsibilities: an application submits a connection target, a device agent checks and translates it, and a vendor API applies it. In ReconfigNet-Sim, the Agent changes permission entries through a BFRT client and the vendor runtime `bf_switchd`. This lets us measure software processing, internal handoffs, and device calls, then check their effects with actual packet forwarding.
+The two control paths have comparable responsibilities: an application submits a connection target, a device agent checks and translates it, and a vendor API applies it. In ReconfigNet-Emu, the Agent changes permission entries through a BFRT client and the vendor runtime `bf_switchd`. This lets us measure software processing, internal handoffs, and device calls, then check their effects with actual packet forwarding.
 
-![Corresponding implementations of a connection change in physical OCS and Intel Tofino](/ReconfigNet-Sim/images/ocs-control-arch/en/platform-comparison.svg)
+![Corresponding implementations of a connection change in physical OCS and Intel Tofino](/ReconfigNet-Emu/images/ocs-control-arch/en/platform-comparison.svg)
 
-_Figure 7: Both sides receive the same type of port connection target. A physical OCS changes optical paths; ReconfigNet-Sim changes forwarding permissions between port pairs to emulate logical disconnection and connection._
+_Figure 7: Both sides receive the same type of port connection target. A physical OCS changes optical paths; ReconfigNet-Emu changes forwarding permissions between port pairs to emulate logical disconnection and connection._
 
-The emulation covers logical connectivity: electrical links stay up, and P4 parses and processes packets. Optical power settling, bit error rate (BER), physical-layer link training, and NIC recovery still require real optical devices. The following measurements were taken on a physical Intel Tofino-1, within the [project's stated boundaries](https://github.com/ZER0-Nu1L/ReconfigNet-Sim/blob/main/docs/ocs-simulation-principles-and-boundaries-zh.md).
+The emulation covers logical connectivity: electrical links stay up, and P4 parses and processes packets. Optical power settling, bit error rate (BER), physical-layer link training, and NIC recovery still require real optical devices. The following measurements were taken on a physical Intel Tofino-1, within the [project's stated boundaries](https://github.com/ZER0-Nu1L/ReconfigNet-Emu/blob/main/docs/ocs-simulation-principles-and-boundaries-zh.md).
 
 ## Experimental Observations: How Does Reshaping the Control Path Reduce Waiting?
 
@@ -218,7 +218,7 @@ Earlier local diagnostics help explain the cost. At about 800 MHz, with deletion
 
 On the full path between hosts, **the lightweight protocol and in-process adaptation together reduced mean API latency from 3777 to 1069 μs**. The comparison in Figure 8 uses the same external client and management-network path, with the same performance governor, two fixed control CPU cores, and a frequency of about 1.6 GHz. The northbound protocol, internal handoffs, and BFRT client implementation change together; the result reflects the whole combination.
 
-![Cross-host API latency with lightweight messaging, in-process adaptation, and combined low-level submissions](/ReconfigNet-Sim/images/ocs-control-arch/en/latency-comparison.svg)
+![Cross-host API latency with lightweight messaging, in-process adaptation, and combined low-level submissions](/ReconfigNet-Emu/images/ocs-control-arch/en/latency-comparison.svg)
 
 _Figure 8: The first comparison combines the lightweight protocol and in-process adaptation. The bottom configuration also combines deletion and installation into one low-level submission, discussed next. Stacks show the mean SDK programming interval and the mean remainder; the right column gives the range of API p99 values across repeated runs._
 
@@ -232,7 +232,7 @@ For the same Go implementation in Figure 8, **mean cross-host API latency falls 
 
 The local diagnostics in Figure 9 explain the remaining cost. With work outside the SDK already reduced to about 140 μs, combining the submissions leaves about 491–496 μs in the SDK and 632–634 μs in the full API, so the device API path accounts for nearly 78%. This share belongs to the local diagnostic configuration. In the full cross-host candidate, the mean SDK interval is about 469 μs, or **57%** of API latency, with about 351 μs remaining. The remainder's p99 is **492–527 μs**.
 
-![Local diagnostics of device-service software cost and low-level submission count](/ReconfigNet-Sim/images/ocs-control-arch/en/runtime-cost.svg)
+![Local diagnostics of device-service software cost and low-level submission count](/ReconfigNet-Emu/images/ocs-control-arch/en/runtime-cost.svg)
 
 _Figure 9: Local diagnostics explain costs. Left: the interval outside the SDK as device-service implementations and operating conditions change. Right: API composition with separate deletion and installation submissions versus one combined submission. The dashed divider separates changes in frequency, client implementation, and build conditions._
 

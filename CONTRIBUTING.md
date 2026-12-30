@@ -1,6 +1,6 @@
-# Contributing to ReconfigNet-Sim
+# Contributing to ReconfigNet-Emu
 
-ReconfigNet-Sim is research infrastructure for exposing and de-risking
+ReconfigNet-Emu is research infrastructure for exposing and de-risking
 system-integration problems around reconfigurable optical networks. Changes
 should preserve that boundary and should make it clear which observations are
 packet-switch emulation results rather than optical-hardware claims.

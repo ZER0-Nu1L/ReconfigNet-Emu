@@ -93,14 +93,14 @@ plain `host:9339` selects gRPC. The example requests a real connection change;
 select a valid permutation and reserve the required resources first.
 
 To embed the client in another Go module, use a version of
-`github.com/reconfig-net-sim/ocs-go-agent` containing this candidate, or a local
+`github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go` containing this candidate, or a local
 `replace` pointing to this checkout's `agent/go`. Pin a commit containing this profile; older released module versions may not
 include it. Imports are:
 
 ```go
 import (
-    "github.com/reconfig-net-sim/ocs-go-agent/client"
-    ocsv1 "github.com/reconfig-net-sim/ocs-go-agent/gen/ocsv1"
+    "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/client"
+    ocsv1 "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/ocsv1"
 )
 ```
 

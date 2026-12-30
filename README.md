@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/branding/reconfignet-sim-logo-dark.svg">
-    <img alt="ReconfigNet-Sim" src="docs/assets/branding/reconfignet-sim-logo-light.svg" width="64%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/branding/reconfignet-emu-logo-dark.svg">
+    <img alt="ReconfigNet-Emu" src="docs/assets/branding/reconfignet-emu-logo-light.svg" width="64%">
   </picture>
 </p>
 
@@ -11,16 +11,16 @@ Programmable-switch research infrastructure for reconfigurable optical networks.
 
 <p align="center">
   <a href="README-zh.md"><b>中文</b></a>
-  · <a href="https://zer0-nu1l.github.io/ReconfigNet-Sim/en/">Blog</a>
+  · <a href="https://zer0-nu1l.github.io/ReconfigNet-Emu/en/">Blog</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MITNC-1.1" src="https://img.shields.io/badge/License-MITNC--1.1-red.svg"></a>
-  <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/p4app.yml"><img alt="P4App" src="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/p4app.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/tofino-model.yml"><img alt="Tofino model" src="https://github.com/ZER0-Nu1L/ReconfigNet-Sim/actions/workflows/tofino-model.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Emu/actions/workflows/p4app.yml"><img alt="P4App" src="https://github.com/ZER0-Nu1L/ReconfigNet-Emu/actions/workflows/p4app.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/ZER0-Nu1L/ReconfigNet-Emu/actions/workflows/tofino-model.yml"><img alt="Tofino model" src="https://github.com/ZER0-Nu1L/ReconfigNet-Emu/actions/workflows/tofino-model.yml/badge.svg?branch=main"></a>
 </p>
 
-ReconfigNet-Sim is a programmable-switch platform for low-cost investigation of the system-integration, control and deployment problems surrounding reconfigurable optical networks.
+ReconfigNet-Emu is a programmable-switch platform for low-cost investigation of the system-integration, control and deployment problems surrounding reconfigurable optical networks.
 
 ## Motivation
 
@@ -30,10 +30,10 @@ Reconfigurable optical circuit switch (OCS) hardware is still difficult to obtai
 
 This scarcity creates a system-integration gap. Schedulers, controllers, endpoint configuration, topology assumptions, deployment automation and failure handling are often developed before teams can exercise them against a real OCS. Problems in those layers then remain hidden until scarce hardware becomes the integration point.
 
-ReconfigNet-Sim uses programmable-switch emulation to expose those problems earlier. It is not a replacement for optical validation. It is reusable research infrastructure for developing the surrounding system, making control behavior measurable and documenting which conclusions do and do not transfer to a physical OCS.
+ReconfigNet-Emu uses programmable-switch emulation to expose those problems earlier. It is not a replacement for optical validation. It is reusable research infrastructure for developing the surrounding system, making control behavior measurable and documenting which conclusions do and do not transfer to a physical OCS.
 
 > [!NOTE]
-> ReconfigNet-Sim is research infrastructure for system-integration experiments. It is not a substitute for optical validation, and results should be interpreted only within the documented model boundary.
+> ReconfigNet-Emu is research infrastructure for system-integration experiments. It is not a substitute for optical validation, and results should be interpreted only within the documented model boundary.
 
 ## What the Platform Covers
 
@@ -49,7 +49,7 @@ The executable model and transaction details are deliberately kept in the [OCS A
 
 ## What We Do NOT Emulate
 
-ReconfigNet-Sim does not emulate or measure:
+ReconfigNet-Emu does not emulate or measure:
 
 - optical propagation, insertion loss, optical power, BER or signal quality;
 - MEMS, silicon-photonic or other physical switching mechanisms;
@@ -62,7 +62,7 @@ ReconfigNet-Sim does not emulate or measure:
 These omissions are deliberate. They keep the model useful without presenting packet-switch state as optical truth. See [OCS simulation principles and boundaries](docs/ocs-simulation-principles-and-boundaries.md) for the precise assumptions.
 
 > [!WARNING]
-> A packet-level result from ReconfigNet-Sim must not be read as evidence of optical switching time, physical link recovery, or end-to-end OCS equivalence.
+> A packet-level result from ReconfigNet-Emu must not be read as evidence of optical switching time, physical link recovery, or end-to-end OCS equivalence.
 
 ## Why P4?
 
@@ -147,7 +147,7 @@ The maintainers use this repository in ongoing OCS systems research and also hav
 > [!NOTE]
 > No public, reproducible emulator-versus-real-OCS comparison is currently included. Claims about physical OCS behavior require separately identified hardware evidence.
 
-Until such artifacts are available, ReconfigNet-Sim does not claim physical equivalence. A future validation report must identify the device, topology, endpoint behavior, timing boundaries, control path, L1/L2 events and raw measurement artifacts instead of comparing only one aggregate latency number.
+Until such artifacts are available, ReconfigNet-Emu does not claim physical equivalence. A future validation report must identify the device, topology, endpoint behavior, timing boundaries, control path, L1/L2 events and raw measurement artifacts instead of comparing only one aggregate latency number.
 
 ## Limitations
 

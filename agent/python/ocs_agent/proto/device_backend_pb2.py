@@ -17,9 +17,9 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   name='device_backend.proto',
   package='reconfig_net.ocs.backend.v1',
   syntax='proto3',
-  serialized_options=b'Z@github.com/reconfig-net-sim/ocs-go-agent/gen/backendv1;backendv1',
+  serialized_options=b'ZEgithub.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/backendv1;backendv1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x14\x64\x65vice_backend.proto\x12\x1breconfig_net.ocs.backend.v1\"\x07\n\x05\x45mpty\"5\n\x08PortPair\x12\x14\n\x0cingress_port\x18\x01 \x01(\r\x12\x13\n\x0b\x65gress_port\x18\x02 \x01(\r\"\xb3\x01\n\x13\x42\x61\x63kendCapabilities\x12\x0f\n\x07\x62\x61\x63kend\x18\x01 \x01(\t\x12\x10\n\x08readback\x18\x02 \x01(\x08\x12\x14\n\x0cnative_batch\x18\x03 \x01(\x08\x12\x18\n\x10\x64\x61taplane_atomic\x18\x04 \x01(\x08\x12\x12\n\ntransports\x18\x05 \x03(\t\x12\x1b\n\x13write_verifications\x18\x06 \x03(\t\x12\x18\n\x10readback_sources\x18\x07 \x03(\t\"\xa0\x02\n\x13ReadEntriesResponse\x12\x36\n\x07\x65ntries\x18\x01 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12\x12\n\ngeneration\x18\x02 \x01(\x04\x12\x14\n\x0c\x63\x61\x63he_status\x18\x03 \x01(\t\x12\x1d\n\x15last_verified_unix_ns\x18\x04 \x01(\x04\x12\x1e\n\x16last_reconcile_unix_ns\x18\x05 \x01(\x04\x12\x13\n\x0b\x64rift_count\x18\x06 \x01(\x04\x12\x1a\n\x12write_verification\x18\x07 \x01(\t\x12\x17\n\x0freadback_source\x18\x08 \x01(\t\x12\x1e\n\x16last_write_ack_unix_ns\x18\t \x01(\x04\"\xb3\x04\n\x0fOperationTiming\x12\x10\n\x08strategy\x18\x01 \x01(\t\x12\x11\n\ttransport\x18\x02 \x01(\t\x12\x13\n\x0bplanning_us\x18\x03 \x01(\x04\x12\x18\n\x10\x64\x65lete_commit_us\x18\x04 \x01(\x04\x12\x18\n\x10requested_gap_us\x18\x05 \x01(\x04\x12\x15\n\ractual_gap_us\x18\x06 \x01(\x04\x12\x19\n\x11install_commit_us\x18\x07 \x01(\x04\x12\x13\n\x0breadback_us\x18\x08 \x01(\x04\x12\x13\n\x0brollback_us\x18\t \x01(\x04\x12\x1c\n\x14programming_total_us\x18\n \x01(\x04\x12\x16\n\x0e\x64\x65lete_entries\x18\x0b \x01(\r\x12\x16\n\x0einsert_entries\x18\x0c \x01(\r\x12\x19\n\x11unchanged_entries\x18\r \x01(\r\x12\x16\n\x0e\x61\x63tive_entries\x18\x0e \x01(\r\x12\x1d\n\x15\x64\x65vice_write_requests\x18\x0f \x01(\r\x12\x1e\n\x16\x64\x65vice_worker_total_us\x18\x10 \x01(\x04\x12 \n\x18precondition_readback_us\x18\x11 \x01(\x04\x12\x1d\n\x15\x63\x61\x63he_precondition_us\x18\x12 \x01(\x04\x12 \n\x18southbound_queue_wait_us\x18\x13 \x01(\x04\x12\x1a\n\x12write_verification\x18\x14 \x01(\t\x12\x17\n\x0freadback_source\x18\x15 \x01(\t\"\xec\x01\n\x16\x41pplyTransitionRequest\x12?\n\x10\x65xpected_entries\x18\x01 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12=\n\x0etarget_entries\x18\x02 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12\x10\n\x08strategy\x18\x03 \x01(\t\x12\x11\n\ttransport\x18\x04 \x01(\t\x12\x10\n\x08\x64\x65lay_us\x18\x05 \x01(\x04\x12\x1b\n\x13\x65xpected_generation\x18\x06 \x01(\x04\"\xc9\x03\n\x17\x41pplyTransitionResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\x12\x10\n\x08restored\x18\x02 \x01(\x08\x12\r\n\x05\x65rror\x18\x03 \x01(\t\x12\x16\n\x0erollback_error\x18\x04 \x01(\t\x12\x12\n\nerror_code\x18\x05 \x01(\t\x12?\n\x10observed_entries\x18\x06 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12<\n\x06timing\x18\x07 \x01(\x0b\x32,.reconfig_net.ocs.backend.v1.OperationTiming\x12\x12\n\ngeneration\x18\x08 \x01(\x04\x12\x14\n\x0c\x63\x61\x63he_status\x18\t \x01(\t\x12\x1d\n\x15last_verified_unix_ns\x18\n \x01(\x04\x12\x1e\n\x16last_reconcile_unix_ns\x18\x0b \x01(\x04\x12\x13\n\x0b\x64rift_count\x18\x0c \x01(\x04\x12\x1a\n\x12write_verification\x18\r \x01(\t\x12\x17\n\x0freadback_source\x18\x0e \x01(\t\x12\x1e\n\x16last_write_ack_unix_ns\x18\x0f \x01(\x04\"R\n\x10ReconcileRequest\x12>\n\x0f\x64\x65sired_entries\x18\x01 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\"\x87\x01\n\x0eRecoverRequest\x12>\n\x0f\x64\x65sired_entries\x18\x01 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12\x10\n\x08strategy\x18\x02 \x01(\t\x12\x11\n\ttransport\x18\x03 \x01(\t\x12\x10\n\x08\x64\x65lay_us\x18\x04 \x01(\x04\x32\xb4\x04\n\rDeviceBackend\x12\x64\n\x0c\x43\x61pabilities\x12\".reconfig_net.ocs.backend.v1.Empty\x1a\x30.reconfig_net.ocs.backend.v1.BackendCapabilities\x12\x63\n\x0bReadEntries\x12\".reconfig_net.ocs.backend.v1.Empty\x1a\x30.reconfig_net.ocs.backend.v1.ReadEntriesResponse\x12|\n\x0f\x41pplyTransition\x12\x33.reconfig_net.ocs.backend.v1.ApplyTransitionRequest\x1a\x34.reconfig_net.ocs.backend.v1.ApplyTransitionResponse\x12l\n\tReconcile\x12-.reconfig_net.ocs.backend.v1.ReconcileRequest\x1a\x30.reconfig_net.ocs.backend.v1.ReadEntriesResponse\x12l\n\x07Recover\x12+.reconfig_net.ocs.backend.v1.RecoverRequest\x1a\x34.reconfig_net.ocs.backend.v1.ApplyTransitionResponseBBZ@github.com/reconfig-net-sim/ocs-go-agent/gen/backendv1;backendv1b\x06proto3'
+  serialized_pb=b'\n\x14\x64\x65vice_backend.proto\x12\x1breconfig_net.ocs.backend.v1\"\x07\n\x05\x45mpty\"5\n\x08PortPair\x12\x14\n\x0cingress_port\x18\x01 \x01(\r\x12\x13\n\x0b\x65gress_port\x18\x02 \x01(\r\"\xb3\x01\n\x13\x42\x61\x63kendCapabilities\x12\x0f\n\x07\x62\x61\x63kend\x18\x01 \x01(\t\x12\x10\n\x08readback\x18\x02 \x01(\x08\x12\x14\n\x0cnative_batch\x18\x03 \x01(\x08\x12\x18\n\x10\x64\x61taplane_atomic\x18\x04 \x01(\x08\x12\x12\n\ntransports\x18\x05 \x03(\t\x12\x1b\n\x13write_verifications\x18\x06 \x03(\t\x12\x18\n\x10readback_sources\x18\x07 \x03(\t\"\xa0\x02\n\x13ReadEntriesResponse\x12\x36\n\x07\x65ntries\x18\x01 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12\x12\n\ngeneration\x18\x02 \x01(\x04\x12\x14\n\x0c\x63\x61\x63he_status\x18\x03 \x01(\t\x12\x1d\n\x15last_verified_unix_ns\x18\x04 \x01(\x04\x12\x1e\n\x16last_reconcile_unix_ns\x18\x05 \x01(\x04\x12\x13\n\x0b\x64rift_count\x18\x06 \x01(\x04\x12\x1a\n\x12write_verification\x18\x07 \x01(\t\x12\x17\n\x0freadback_source\x18\x08 \x01(\t\x12\x1e\n\x16last_write_ack_unix_ns\x18\t \x01(\x04\"\xb7\x05\n\x0fOperationTiming\x12\x10\n\x08strategy\x18\x01 \x01(\t\x12\x11\n\ttransport\x18\x02 \x01(\t\x12\x13\n\x0bplanning_us\x18\x03 \x01(\x04\x12\x18\n\x10\x64\x65lete_commit_us\x18\x04 \x01(\x04\x12\x18\n\x10requested_gap_us\x18\x05 \x01(\x04\x12\x15\n\ractual_gap_us\x18\x06 \x01(\x04\x12\x19\n\x11install_commit_us\x18\x07 \x01(\x04\x12\x13\n\x0breadback_us\x18\x08 \x01(\x04\x12\x13\n\x0brollback_us\x18\t \x01(\x04\x12\x1c\n\x14programming_total_us\x18\n \x01(\x04\x12\x16\n\x0e\x64\x65lete_entries\x18\x0b \x01(\r\x12\x16\n\x0einsert_entries\x18\x0c \x01(\r\x12\x19\n\x11unchanged_entries\x18\r \x01(\r\x12\x16\n\x0e\x61\x63tive_entries\x18\x0e \x01(\r\x12\x1d\n\x15\x64\x65vice_write_requests\x18\x0f \x01(\r\x12\x1e\n\x16\x64\x65vice_worker_total_us\x18\x10 \x01(\x04\x12 \n\x18precondition_readback_us\x18\x11 \x01(\x04\x12\x1d\n\x15\x63\x61\x63he_precondition_us\x18\x12 \x01(\x04\x12 \n\x18southbound_queue_wait_us\x18\x13 \x01(\x04\x12\x1a\n\x12write_verification\x18\x14 \x01(\t\x12\x17\n\x0freadback_source\x18\x15 \x01(\t\x12\x18\n\x10requested_gap_ns\x18\x16 \x01(\x04\x12\x15\n\ractual_gap_ns\x18\x17 \x01(\x04\x12\x18\n\x10\x64\x65lete_commit_ns\x18\x18 \x01(\x04\x12\x19\n\x11install_commit_ns\x18\x19 \x01(\x04\x12\x1c\n\x14programming_total_ns\x18\x1a \x01(\x04\"\x84\x02\n\x16\x41pplyTransitionRequest\x12?\n\x10\x65xpected_entries\x18\x01 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12=\n\x0etarget_entries\x18\x02 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12\x10\n\x08strategy\x18\x03 \x01(\t\x12\x11\n\ttransport\x18\x04 \x01(\t\x12\x10\n\x08\x64\x65lay_us\x18\x05 \x01(\x04\x12\x1b\n\x13\x65xpected_generation\x18\x06 \x01(\x04\x12\x16\n\x0eguard_delay_ns\x18\x07 \x01(\x04\"\xc9\x03\n\x17\x41pplyTransitionResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\x12\x10\n\x08restored\x18\x02 \x01(\x08\x12\r\n\x05\x65rror\x18\x03 \x01(\t\x12\x16\n\x0erollback_error\x18\x04 \x01(\t\x12\x12\n\nerror_code\x18\x05 \x01(\t\x12?\n\x10observed_entries\x18\x06 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12<\n\x06timing\x18\x07 \x01(\x0b\x32,.reconfig_net.ocs.backend.v1.OperationTiming\x12\x12\n\ngeneration\x18\x08 \x01(\x04\x12\x14\n\x0c\x63\x61\x63he_status\x18\t \x01(\t\x12\x1d\n\x15last_verified_unix_ns\x18\n \x01(\x04\x12\x1e\n\x16last_reconcile_unix_ns\x18\x0b \x01(\x04\x12\x13\n\x0b\x64rift_count\x18\x0c \x01(\x04\x12\x1a\n\x12write_verification\x18\r \x01(\t\x12\x17\n\x0freadback_source\x18\x0e \x01(\t\x12\x1e\n\x16last_write_ack_unix_ns\x18\x0f \x01(\x04\"R\n\x10ReconcileRequest\x12>\n\x0f\x64\x65sired_entries\x18\x01 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\"\x9f\x01\n\x0eRecoverRequest\x12>\n\x0f\x64\x65sired_entries\x18\x01 \x03(\x0b\x32%.reconfig_net.ocs.backend.v1.PortPair\x12\x10\n\x08strategy\x18\x02 \x01(\t\x12\x11\n\ttransport\x18\x03 \x01(\t\x12\x10\n\x08\x64\x65lay_us\x18\x04 \x01(\x04\x12\x16\n\x0eguard_delay_ns\x18\x05 \x01(\x04\x32\xb4\x04\n\rDeviceBackend\x12\x64\n\x0c\x43\x61pabilities\x12\".reconfig_net.ocs.backend.v1.Empty\x1a\x30.reconfig_net.ocs.backend.v1.BackendCapabilities\x12\x63\n\x0bReadEntries\x12\".reconfig_net.ocs.backend.v1.Empty\x1a\x30.reconfig_net.ocs.backend.v1.ReadEntriesResponse\x12|\n\x0f\x41pplyTransition\x12\x33.reconfig_net.ocs.backend.v1.ApplyTransitionRequest\x1a\x34.reconfig_net.ocs.backend.v1.ApplyTransitionResponse\x12l\n\tReconcile\x12-.reconfig_net.ocs.backend.v1.ReconcileRequest\x1a\x30.reconfig_net.ocs.backend.v1.ReadEntriesResponse\x12l\n\x07Recover\x12+.reconfig_net.ocs.backend.v1.RecoverRequest\x1a\x34.reconfig_net.ocs.backend.v1.ApplyTransitionResponseBGZEgithub.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/backendv1;backendv1b\x06proto3'
 )
 
 
@@ -406,6 +406,41 @@ _OPERATIONTIMING = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='requested_gap_ns', full_name='reconfig_net.ocs.backend.v1.OperationTiming.requested_gap_ns', index=21,
+      number=22, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='actual_gap_ns', full_name='reconfig_net.ocs.backend.v1.OperationTiming.actual_gap_ns', index=22,
+      number=23, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='delete_commit_ns', full_name='reconfig_net.ocs.backend.v1.OperationTiming.delete_commit_ns', index=23,
+      number=24, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='install_commit_ns', full_name='reconfig_net.ocs.backend.v1.OperationTiming.install_commit_ns', index=24,
+      number=25, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='programming_total_ns', full_name='reconfig_net.ocs.backend.v1.OperationTiming.programming_total_ns', index=25,
+      number=26, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -419,7 +454,7 @@ _OPERATIONTIMING = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=591,
-  serialized_end=1154,
+  serialized_end=1286,
 )
 
 
@@ -473,6 +508,13 @@ _APPLYTRANSITIONREQUEST = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='guard_delay_ns', full_name='reconfig_net.ocs.backend.v1.ApplyTransitionRequest.guard_delay_ns', index=6,
+      number=7, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -485,8 +527,8 @@ _APPLYTRANSITIONREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1157,
-  serialized_end=1393,
+  serialized_start=1289,
+  serialized_end=1549,
 )
 
 
@@ -615,8 +657,8 @@ _APPLYTRANSITIONRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1396,
-  serialized_end=1853,
+  serialized_start=1552,
+  serialized_end=2009,
 )
 
 
@@ -647,8 +689,8 @@ _RECONCILEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1855,
-  serialized_end=1937,
+  serialized_start=2011,
+  serialized_end=2093,
 )
 
 
@@ -688,6 +730,13 @@ _RECOVERREQUEST = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='guard_delay_ns', full_name='reconfig_net.ocs.backend.v1.RecoverRequest.guard_delay_ns', index=4,
+      number=5, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -700,8 +749,8 @@ _RECOVERREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1940,
-  serialized_end=2075,
+  serialized_start=2096,
+  serialized_end=2255,
 )
 
 _READENTRIESRESPONSE.fields_by_name['entries'].message_type = _PORTPAIR
@@ -795,8 +844,8 @@ _DEVICEBACKEND = _descriptor.ServiceDescriptor(
   index=0,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=2078,
-  serialized_end=2642,
+  serialized_start=2258,
+  serialized_end=2822,
   methods=[
   _descriptor.MethodDescriptor(
     name='Capabilities',

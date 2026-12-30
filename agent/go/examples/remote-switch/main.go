@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/reconfig-net-sim/ocs-go-agent/client"
-	ocsv1 "github.com/reconfig-net-sim/ocs-go-agent/gen/ocsv1"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/client"
+	ocsv1 "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/ocsv1"
 	"google.golang.org/grpc/metadata"
 )
 

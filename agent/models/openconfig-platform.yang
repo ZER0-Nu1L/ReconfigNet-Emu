@@ -4,7 +4,7 @@ module openconfig-platform {
   prefix oc-platform;
 
   organization
-    "ReconfigNet-Sim experimental profile";
+    "ReconfigNet-Emu experimental profile";
   description
     "A minimal local profile of the OpenConfig platform component tree used
      by the OCS API working draft. This is not the complete standardized

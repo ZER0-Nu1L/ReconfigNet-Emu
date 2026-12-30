@@ -18,7 +18,7 @@ def validate_delay_us(delay_us):
         raise ValidationError('delay_us must be an integer')
     if not 0 <= delay_us <= MAX_DELAY_US:
         raise ValidationError(
-            f'delay_us must be between 0 and {MAX_DELAY_US}')
+            'delay_us must be between 0 and {}'.format(MAX_DELAY_US))
     return delay_us
 
 

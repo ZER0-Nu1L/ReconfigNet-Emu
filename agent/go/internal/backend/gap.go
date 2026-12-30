@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/reconfig-net-sim/ocs-go-agent/internal/model"
+	"github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/internal/model"
 )
 
 const MaxGuardNS uint64 = 1_000_000_000

@@ -11,8 +11,8 @@ include files, then from `agent/go` run:
 ```bash
 protoc -I ../proto/vendor/open-p4studio-bfruntime \
   -I /absolute/path/to/googleapis-protos \
-  --go_out=. --go_opt=module=github.com/reconfig-net-sim/ocs-go-agent \
-  --go_opt=Mbfruntime.proto=github.com/reconfig-net-sim/ocs-go-agent/gen/bfruntime \
+  --go_out=. --go_opt=module=github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go \
+  --go_opt=Mbfruntime.proto=github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/bfruntime \
   ../proto/vendor/open-p4studio-bfruntime/bfruntime.proto
 ```
 

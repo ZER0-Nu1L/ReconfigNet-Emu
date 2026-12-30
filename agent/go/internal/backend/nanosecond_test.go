@@ -2,7 +2,7 @@ package backend
 
 import (
 	"context"
-	backendv1 "github.com/reconfig-net-sim/ocs-go-agent/gen/backendv1"
+	backendv1 "github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/backendv1"
 	"google.golang.org/grpc"
 	"math"
 	"testing"

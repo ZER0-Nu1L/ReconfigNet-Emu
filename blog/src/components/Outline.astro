@@ -74,7 +74,7 @@ const label = lang === 'zh' ? '目录' : 'On this page';
     });
 
     const resizer = outline.querySelector<HTMLElement>('[data-outline-resizer]')!;
-    const widthKey = 'reconfignet-sim-outline-width';
+    const widthKey = 'reconfignet-emu-outline-width';
     let preferredWidth = 200;
     try {
       const saved = Number(localStorage.getItem(widthKey));

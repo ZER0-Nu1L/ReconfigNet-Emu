@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 320" role="img" aria-labelledby="title desc">
-  <title id="title">ReconfigNet-Sim for dark backgrounds</title>
-  <desc id="desc">ReconfigNet-Sim wordmark with a programmable crossbar matrix symbol.</desc>
+  <title id="title">ReconfigNet-Emu for dark backgrounds</title>
+  <desc id="desc">ReconfigNet-Emu wordmark with a programmable crossbar matrix symbol.</desc>
   <g transform="translate(20 20) scale(.875)">
     <g fill="none" stroke="#EAF1F7" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
       <path d="M40 70H280M40 130H280M40 190H280M40 250H280"/>
@@ -25,6 +25,6 @@
   </g>
   <g font-family="Noto Sans, DejaVu Sans, Arial, sans-serif" font-size="112" font-weight="700">
     <text x="350" y="198" fill="#EAF1F7" textLength="696" lengthAdjust="spacingAndGlyphs">ReconfigNet</text>
-    <text x="1046" y="198" fill="#48C4D3" textLength="240" lengthAdjust="spacingAndGlyphs">-Sim</text>
+    <text x="1046" y="198" fill="#48C4D3" textLength="240" lengthAdjust="spacingAndGlyphs">-Emu</text>
   </g>
 </svg>

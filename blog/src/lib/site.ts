@@ -2,8 +2,8 @@ import { getCollection } from 'astro:content';
 
 export const languages = ['en', 'zh'] as const;
 export type Language = typeof languages[number];
-export const repository = 'https://github.com/ZER0-Nu1L/ReconfigNet-Sim';
-export const siteName = 'ReconfigNet-Sim Blog';
+export const repository = 'https://github.com/ZER0-Nu1L/ReconfigNet-Emu';
+export const siteName = 'ReconfigNet-Emu Blog';
 export const text = {
   en: {
     blog: 'Blog', about: 'About', language: '中文', skip: 'Skip to content',

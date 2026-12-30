@@ -69,9 +69,9 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/tofino-compile
           docker run --rm \
-            --volume "$GITHUB_WORKSPACE:/workspace/ReconfigNet-Sim:ro" \
+            --volume "$GITHUB_WORKSPACE:/workspace/ReconfigNet-Emu:ro" \
             --volume "$GITHUB_WORKSPACE/artifacts/tofino-compile:/artifacts" \
-            --workdir /workspace/ReconfigNet-Sim \
+            --workdir /workspace/ReconfigNet-Emu \
             "$TOFINO_IMAGE" \
             bash -ceu 'bash targets/tofino/ci/verify-model.sh /artifacts --compile-only'
 
@@ -136,9 +136,9 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/tofino-model
           docker run --rm --privileged \
-            --volume "$GITHUB_WORKSPACE:/workspace/ReconfigNet-Sim:ro" \
+            --volume "$GITHUB_WORKSPACE:/workspace/ReconfigNet-Emu:ro" \
             --volume "$GITHUB_WORKSPACE/artifacts/tofino-model:/artifacts" \
-            --workdir /workspace/ReconfigNet-Sim \
+            --workdir /workspace/ReconfigNet-Emu \
             "$TOFINO_IMAGE" \
             bash -ceu 'OCS_GO_AGENT_BIN=/artifacts/go-bin/ocs-go-agent \
               OCS_CONTROL_BIN=/artifacts/go-bin/ocs-control \

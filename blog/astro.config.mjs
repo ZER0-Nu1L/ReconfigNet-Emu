@@ -9,7 +9,7 @@ import katex from 'rehype-katex';
 
 export default defineConfig({
   site: 'https://zer0-nu1l.github.io',
-  base: '/ReconfigNet-Sim',
+  base: '/ReconfigNet-Emu',
   trailingSlash: 'always',
   output: 'static',
   integrations: [sitemap({ filter: (page) => !page.endsWith('/404/') })],

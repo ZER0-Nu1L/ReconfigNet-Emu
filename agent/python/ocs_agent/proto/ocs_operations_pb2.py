@@ -18,9 +18,9 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   name='ocs_operations.proto',
   package='reconfig_net.ocs.v1',
   syntax='proto3',
-  serialized_options=b'Z8github.com/reconfig-net-sim/ocs-go-agent/gen/ocsv1;ocsv1',
+  serialized_options=b'Z=github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/ocsv1;ocsv1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x14ocs_operations.proto\x12\x13reconfig_net.ocs.v1\"\x07\n\x05\x45mpty\"{\n\nConnection\x12\x17\n\x0f\x63onnection_name\x18\x01 \x01(\t\x12\x15\n\rbidirectional\x18\x02 \x01(\x08\x12\x16\n\x0enear_port_name\x18\x03 \x01(\t\x12\x15\n\rfar_port_name\x18\x04 \x01(\t\x12\x0e\n\x06status\x18\x05 \x01(\t\"E\n\rConnectionSet\x12\x34\n\x0b\x63onnections\x18\x01 \x03(\x0b\x32\x1f.reconfig_net.ocs.v1.Connection\"\x19\n\x0bPermutation\x12\n\n\x02pi\x18\x01 \x03(\r\"\xb3\x01\n\x13\x42\x61\x63kendCapabilities\x12\x0f\n\x07\x62\x61\x63kend\x18\x01 \x01(\t\x12\x10\n\x08readback\x18\x02 \x01(\x08\x12\x14\n\x0cnative_batch\x18\x03 \x01(\x08\x12\x18\n\x10\x64\x61taplane_atomic\x18\x04 \x01(\x08\x12\x12\n\ntransports\x18\x05 \x03(\t\x12\x1b\n\x13write_verifications\x18\x06 \x03(\t\x12\x18\n\x10readback_sources\x18\x07 \x03(\t\"\xb9\x05\n\x0fOperationTiming\x12\x10\n\x08strategy\x18\x01 \x01(\t\x12\x11\n\ttransport\x18\x02 \x01(\t\x12\x15\n\rqueue_wait_us\x18\x03 \x01(\x04\x12\x15\n\rvalidation_us\x18\x04 \x01(\x04\x12\x13\n\x0bplanning_us\x18\x05 \x01(\x04\x12\x18\n\x10\x64\x65lete_commit_us\x18\x06 \x01(\x04\x12\x18\n\x10requested_gap_us\x18\x07 \x01(\x04\x12\x15\n\ractual_gap_us\x18\x08 \x01(\x04\x12\x19\n\x11install_commit_us\x18\t \x01(\x04\x12\x13\n\x0breadback_us\x18\n \x01(\x04\x12\x13\n\x0brollback_us\x18\x0b \x01(\x04\x12\x1c\n\x14programming_total_us\x18\x0c \x01(\x04\x12\x17\n\x0fserver_total_us\x18\r \x01(\x04\x12\x16\n\x0e\x64\x65lete_entries\x18\x0e \x01(\r\x12\x16\n\x0einsert_entries\x18\x0f \x01(\r\x12\x19\n\x11unchanged_entries\x18\x10 \x01(\r\x12\x16\n\x0e\x61\x63tive_entries\x18\x11 \x01(\r\x12\x1d\n\x15\x64\x65vice_write_requests\x18\x12 \x01(\r\x12\x1c\n\x14\x64\x65vice_worker_rpc_us\x18\x13 \x01(\x04\x12\x1e\n\x16\x64\x65vice_worker_total_us\x18\x14 \x01(\x04\x12 \n\x18precondition_readback_us\x18\x15 \x01(\x04\x12\x1f\n\x17lease_revision_check_us\x18\x16 \x01(\x04\x12\x1d\n\x15\x63\x61\x63he_precondition_us\x18\x17 \x01(\x04\x12 \n\x18southbound_queue_wait_us\x18\x18 \x01(\x04\x12\x1a\n\x12write_verification\x18\x19 \x01(\t\x12\x17\n\x0freadback_source\x18\x1a \x01(\t\"\xfa\x01\n\x0b\x44\x65viceState\x12\x18\n\x10\x63onsistency_mode\x18\x01 \x01(\t\x12\x14\n\x0c\x63\x61\x63he_status\x18\x02 \x01(\t\x12\x12\n\ngeneration\x18\x03 \x01(\x04\x12\x1d\n\x15last_verified_unix_ns\x18\x04 \x01(\x04\x12\x1e\n\x16last_reconcile_unix_ns\x18\x05 \x01(\x04\x12\x13\n\x0b\x64rift_count\x18\x06 \x01(\x04\x12\x1a\n\x12write_verification\x18\x07 \x01(\t\x12\x17\n\x0freadback_source\x18\x08 \x01(\t\x12\x1e\n\x16last_write_ack_unix_ns\x18\t \x01(\x04\"\x8a\x03\n\x0cRuntimeState\x12\'\n\x04mode\x18\x01 \x01(\x0e\x32\x19.reconfig_net.ocs.v1.Mode\x12\x32\n\x06status\x18\x02 \x01(\x0e\x32\".reconfig_net.ocs.v1.RuntimeStatus\x12\x10\n\x08revision\x18\x03 \x01(\x04\x12\x12\n\nrequest_id\x18\x04 \x01(\x04\x12\x16\n\x0e\x61\x63tive_entries\x18\x05 \x01(\r\x12:\n\x0e\x63onnection_set\x18\x06 \x01(\x0b\x32\".reconfig_net.ocs.v1.ConnectionSet\x12\x46\n\x14\x62\x61\x63kend_capabilities\x18\x07 \x01(\x0b\x32(.reconfig_net.ocs.v1.BackendCapabilities\x12\x0f\n\x07profile\x18\x08 \x01(\t\x12\x12\n\nlast_error\x18\t \x01(\t\x12\x36\n\x0c\x64\x65vice_state\x18\n \x01(\x0b\x32 .reconfig_net.ocs.v1.DeviceState\"\x81\x01\n\x12GetRuntimeResponse\x12\x30\n\x05state\x18\x01 \x01(\x0b\x32!.reconfig_net.ocs.v1.RuntimeState\x12\x39\n\x0blast_timing\x18\x02 \x01(\x0b\x32$.reconfig_net.ocs.v1.OperationTiming\"\x81\x01\n\x16GetPermutationResponse\x12\x30\n\x05state\x18\x01 \x01(\x0b\x32!.reconfig_net.ocs.v1.RuntimeState\x12\x35\n\x0bpermutation\x18\x02 \x01(\x0b\x32 .reconfig_net.ocs.v1.Permutation\"\xcd\x02\n\x11\x41pplyBatchRequest\x12<\n\x0e\x63onnection_set\x18\x01 \x01(\x0b\x32\".reconfig_net.ocs.v1.ConnectionSetH\x00\x12\x37\n\x0bpermutation\x18\x02 \x01(\x0b\x32 .reconfig_net.ocs.v1.PermutationH\x00\x12\x38\n\x08strategy\x18\x03 \x01(\x0e\x32&.reconfig_net.ocs.v1.ExecutionStrategy\x12\x31\n\ttransport\x18\x04 \x01(\x0e\x32\x1e.reconfig_net.ocs.v1.Transport\x12\x10\n\x08\x64\x65lay_us\x18\x05 \x01(\x04\x12\x1d\n\x15has_expected_revision\x18\x06 \x01(\x08\x12\x19\n\x11\x65xpected_revision\x18\x07 \x01(\x04\x42\x08\n\x06intent\"\xb8\x01\n\x0eSetModeRequest\x12\'\n\x04mode\x18\x01 \x01(\x0e\x32\x19.reconfig_net.ocs.v1.Mode\x12\x10\n\x08\x64\x65lay_us\x18\x02 \x01(\x04\x12\x31\n\ttransport\x18\x03 \x01(\x0e\x32\x1e.reconfig_net.ocs.v1.Transport\x12\x1d\n\x15has_expected_revision\x18\x04 \x01(\x08\x12\x19\n\x11\x65xpected_revision\x18\x05 \x01(\x04\"\xbe\x01\n\x0eOperationReply\x12\x30\n\x05state\x18\x01 \x01(\x0b\x32!.reconfig_net.ocs.v1.RuntimeState\x12\x0e\n\x06result\x18\x02 \x01(\t\x12\x12\n\nrequest_id\x18\x03 \x01(\x04\x12 \n\x18request_received_unix_ns\x18\x04 \x01(\x04\x12\x34\n\x06timing\x18\x05 \x01(\x0b\x32$.reconfig_net.ocs.v1.OperationTiming\"K\n\x15\x41\x63quireControlRequest\x12\x11\n\tclient_id\x18\x01 \x01(\t\x12\x1f\n\x17requested_lease_seconds\x18\x02 \x01(\r\"K\n\x13RenewControlRequest\x12\x13\n\x0blease_token\x18\x01 \x01(\t\x12\x1f\n\x17requested_lease_seconds\x18\x02 \x01(\r\",\n\x15ReleaseControlRequest\x12\x13\n\x0blease_token\x18\x01 \x01(\t\"c\n\x0c\x43ontrolLease\x12\x13\n\x0blease_token\x18\x01 \x01(\t\x12\x13\n\x0blease_epoch\x18\x02 \x01(\x04\x12\x17\n\x0f\x65xpires_unix_ns\x18\x03 \x01(\x04\x12\x10\n\x08revision\x18\x04 \x01(\x04\"q\n\x0c\x43ontrolState\x12\x0e\n\x06\x61\x63tive\x18\x01 \x01(\x08\x12\x11\n\tclient_id\x18\x02 \x01(\t\x12\x13\n\x0blease_epoch\x18\x03 \x01(\x04\x12\x17\n\x0f\x65xpires_unix_ns\x18\x04 \x01(\x04\x12\x10\n\x08revision\x18\x05 \x01(\x04\"\x86\x01\n\x19RecoverDeviceStateRequest\x12/\n\x04mode\x18\x01 \x01(\x0e\x32!.reconfig_net.ocs.v1.RecoveryMode\x12\x1d\n\x15has_expected_revision\x18\x02 \x01(\x08\x12\x19\n\x11\x65xpected_revision\x18\x03 \x01(\x04*:\n\x04Mode\x12\x14\n\x10MODE_UNSPECIFIED\x10\x00\x12\x0c\n\x08MODE_OCS\x10\x01\x12\x0e\n\nMODE_DEBUG\x10\x02*\x80\x01\n\rRuntimeStatus\x12\x1e\n\x1aRUNTIME_STATUS_UNSPECIFIED\x10\x00\x12\x18\n\x14RUNTIME_STATUS_READY\x10\x01\x12\x1b\n\x17RUNTIME_STATUS_UPDATING\x10\x02\x12\x18\n\x14RUNTIME_STATUS_ERROR\x10\x03*r\n\x11\x45xecutionStrategy\x12\"\n\x1e\x45XECUTION_STRATEGY_UNSPECIFIED\x10\x00\x12\x1b\n\x17\x45XECUTION_STRATEGY_FULL\x10\x01\x12\x1c\n\x18\x45XECUTION_STRATEGY_DELTA\x10\x02*\\\n\tTransport\x12\x19\n\x15TRANSPORT_UNSPECIFIED\x10\x00\x12\x18\n\x14TRANSPORT_SEQUENTIAL\x10\x01\x12\x1a\n\x16TRANSPORT_NATIVE_BATCH\x10\x02*P\n\x0cRecoveryMode\x12\x1d\n\x19RECOVERY_MODE_UNSPECIFIED\x10\x00\x12!\n\x1dRECOVERY_MODE_REAPPLY_DESIRED\x10\x01\x32\xc9\x06\n\rOcsOperations\x12_\n\x0e\x41\x63quireControl\x12*.reconfig_net.ocs.v1.AcquireControlRequest\x1a!.reconfig_net.ocs.v1.ControlLease\x12[\n\x0cRenewControl\x12(.reconfig_net.ocs.v1.RenewControlRequest\x1a!.reconfig_net.ocs.v1.ControlLease\x12_\n\x0eReleaseControl\x12*.reconfig_net.ocs.v1.ReleaseControlRequest\x1a!.reconfig_net.ocs.v1.ControlState\x12P\n\x0fGetControlState\x12\x1a.reconfig_net.ocs.v1.Empty\x1a!.reconfig_net.ocs.v1.ControlState\x12Q\n\nGetRuntime\x12\x1a.reconfig_net.ocs.v1.Empty\x1a\'.reconfig_net.ocs.v1.GetRuntimeResponse\x12Y\n\x0eGetPermutation\x12\x1a.reconfig_net.ocs.v1.Empty\x1a+.reconfig_net.ocs.v1.GetPermutationResponse\x12Y\n\nApplyBatch\x12&.reconfig_net.ocs.v1.ApplyBatchRequest\x1a#.reconfig_net.ocs.v1.OperationReply\x12S\n\x07SetMode\x12#.reconfig_net.ocs.v1.SetModeRequest\x1a#.reconfig_net.ocs.v1.OperationReply\x12i\n\x12RecoverDeviceState\x12..reconfig_net.ocs.v1.RecoverDeviceStateRequest\x1a#.reconfig_net.ocs.v1.OperationReplyB:Z8github.com/reconfig-net-sim/ocs-go-agent/gen/ocsv1;ocsv1b\x06proto3'
+  serialized_pb=b'\n\x14ocs_operations.proto\x12\x13reconfig_net.ocs.v1\"\x07\n\x05\x45mpty\"{\n\nConnection\x12\x17\n\x0f\x63onnection_name\x18\x01 \x01(\t\x12\x15\n\rbidirectional\x18\x02 \x01(\x08\x12\x16\n\x0enear_port_name\x18\x03 \x01(\t\x12\x15\n\rfar_port_name\x18\x04 \x01(\t\x12\x0e\n\x06status\x18\x05 \x01(\t\"E\n\rConnectionSet\x12\x34\n\x0b\x63onnections\x18\x01 \x03(\x0b\x32\x1f.reconfig_net.ocs.v1.Connection\"\x19\n\x0bPermutation\x12\n\n\x02pi\x18\x01 \x03(\r\"\xb3\x01\n\x13\x42\x61\x63kendCapabilities\x12\x0f\n\x07\x62\x61\x63kend\x18\x01 \x01(\t\x12\x10\n\x08readback\x18\x02 \x01(\x08\x12\x14\n\x0cnative_batch\x18\x03 \x01(\x08\x12\x18\n\x10\x64\x61taplane_atomic\x18\x04 \x01(\x08\x12\x12\n\ntransports\x18\x05 \x03(\t\x12\x1b\n\x13write_verifications\x18\x06 \x03(\t\x12\x18\n\x10readback_sources\x18\x07 \x03(\t\"\xbd\x06\n\x0fOperationTiming\x12\x10\n\x08strategy\x18\x01 \x01(\t\x12\x11\n\ttransport\x18\x02 \x01(\t\x12\x15\n\rqueue_wait_us\x18\x03 \x01(\x04\x12\x15\n\rvalidation_us\x18\x04 \x01(\x04\x12\x13\n\x0bplanning_us\x18\x05 \x01(\x04\x12\x18\n\x10\x64\x65lete_commit_us\x18\x06 \x01(\x04\x12\x18\n\x10requested_gap_us\x18\x07 \x01(\x04\x12\x15\n\ractual_gap_us\x18\x08 \x01(\x04\x12\x19\n\x11install_commit_us\x18\t \x01(\x04\x12\x13\n\x0breadback_us\x18\n \x01(\x04\x12\x13\n\x0brollback_us\x18\x0b \x01(\x04\x12\x1c\n\x14programming_total_us\x18\x0c \x01(\x04\x12\x17\n\x0fserver_total_us\x18\r \x01(\x04\x12\x16\n\x0e\x64\x65lete_entries\x18\x0e \x01(\r\x12\x16\n\x0einsert_entries\x18\x0f \x01(\r\x12\x19\n\x11unchanged_entries\x18\x10 \x01(\r\x12\x16\n\x0e\x61\x63tive_entries\x18\x11 \x01(\r\x12\x1d\n\x15\x64\x65vice_write_requests\x18\x12 \x01(\r\x12\x1c\n\x14\x64\x65vice_worker_rpc_us\x18\x13 \x01(\x04\x12\x1e\n\x16\x64\x65vice_worker_total_us\x18\x14 \x01(\x04\x12 \n\x18precondition_readback_us\x18\x15 \x01(\x04\x12\x1f\n\x17lease_revision_check_us\x18\x16 \x01(\x04\x12\x1d\n\x15\x63\x61\x63he_precondition_us\x18\x17 \x01(\x04\x12 \n\x18southbound_queue_wait_us\x18\x18 \x01(\x04\x12\x1a\n\x12write_verification\x18\x19 \x01(\t\x12\x17\n\x0freadback_source\x18\x1a \x01(\t\x12\x18\n\x10requested_gap_ns\x18\x1b \x01(\x04\x12\x15\n\ractual_gap_ns\x18\x1c \x01(\x04\x12\x18\n\x10\x64\x65lete_commit_ns\x18\x1d \x01(\x04\x12\x19\n\x11install_commit_ns\x18\x1e \x01(\x04\x12\x1c\n\x14programming_total_ns\x18\x1f \x01(\x04\"\xfa\x01\n\x0b\x44\x65viceState\x12\x18\n\x10\x63onsistency_mode\x18\x01 \x01(\t\x12\x14\n\x0c\x63\x61\x63he_status\x18\x02 \x01(\t\x12\x12\n\ngeneration\x18\x03 \x01(\x04\x12\x1d\n\x15last_verified_unix_ns\x18\x04 \x01(\x04\x12\x1e\n\x16last_reconcile_unix_ns\x18\x05 \x01(\x04\x12\x13\n\x0b\x64rift_count\x18\x06 \x01(\x04\x12\x1a\n\x12write_verification\x18\x07 \x01(\t\x12\x17\n\x0freadback_source\x18\x08 \x01(\t\x12\x1e\n\x16last_write_ack_unix_ns\x18\t \x01(\x04\"\x8a\x03\n\x0cRuntimeState\x12\'\n\x04mode\x18\x01 \x01(\x0e\x32\x19.reconfig_net.ocs.v1.Mode\x12\x32\n\x06status\x18\x02 \x01(\x0e\x32\".reconfig_net.ocs.v1.RuntimeStatus\x12\x10\n\x08revision\x18\x03 \x01(\x04\x12\x12\n\nrequest_id\x18\x04 \x01(\x04\x12\x16\n\x0e\x61\x63tive_entries\x18\x05 \x01(\r\x12:\n\x0e\x63onnection_set\x18\x06 \x01(\x0b\x32\".reconfig_net.ocs.v1.ConnectionSet\x12\x46\n\x14\x62\x61\x63kend_capabilities\x18\x07 \x01(\x0b\x32(.reconfig_net.ocs.v1.BackendCapabilities\x12\x0f\n\x07profile\x18\x08 \x01(\t\x12\x12\n\nlast_error\x18\t \x01(\t\x12\x36\n\x0c\x64\x65vice_state\x18\n \x01(\x0b\x32 .reconfig_net.ocs.v1.DeviceState\"\x81\x01\n\x12GetRuntimeResponse\x12\x30\n\x05state\x18\x01 \x01(\x0b\x32!.reconfig_net.ocs.v1.RuntimeState\x12\x39\n\x0blast_timing\x18\x02 \x01(\x0b\x32$.reconfig_net.ocs.v1.OperationTiming\"\x81\x01\n\x16GetPermutationResponse\x12\x30\n\x05state\x18\x01 \x01(\x0b\x32!.reconfig_net.ocs.v1.RuntimeState\x12\x35\n\x0bpermutation\x18\x02 \x01(\x0b\x32 .reconfig_net.ocs.v1.Permutation\"\xe5\x02\n\x11\x41pplyBatchRequest\x12<\n\x0e\x63onnection_set\x18\x01 \x01(\x0b\x32\".reconfig_net.ocs.v1.ConnectionSetH\x00\x12\x37\n\x0bpermutation\x18\x02 \x01(\x0b\x32 .reconfig_net.ocs.v1.PermutationH\x00\x12\x38\n\x08strategy\x18\x03 \x01(\x0e\x32&.reconfig_net.ocs.v1.ExecutionStrategy\x12\x31\n\ttransport\x18\x04 \x01(\x0e\x32\x1e.reconfig_net.ocs.v1.Transport\x12\x10\n\x08\x64\x65lay_us\x18\x05 \x01(\x04\x12\x1d\n\x15has_expected_revision\x18\x06 \x01(\x08\x12\x19\n\x11\x65xpected_revision\x18\x07 \x01(\x04\x12\x16\n\x0eguard_delay_ns\x18\x08 \x01(\x04\x42\x08\n\x06intent\"\xd0\x01\n\x0eSetModeRequest\x12\'\n\x04mode\x18\x01 \x01(\x0e\x32\x19.reconfig_net.ocs.v1.Mode\x12\x10\n\x08\x64\x65lay_us\x18\x02 \x01(\x04\x12\x31\n\ttransport\x18\x03 \x01(\x0e\x32\x1e.reconfig_net.ocs.v1.Transport\x12\x1d\n\x15has_expected_revision\x18\x04 \x01(\x08\x12\x19\n\x11\x65xpected_revision\x18\x05 \x01(\x04\x12\x16\n\x0eguard_delay_ns\x18\x06 \x01(\x04\"\xbe\x01\n\x0eOperationReply\x12\x30\n\x05state\x18\x01 \x01(\x0b\x32!.reconfig_net.ocs.v1.RuntimeState\x12\x0e\n\x06result\x18\x02 \x01(\t\x12\x12\n\nrequest_id\x18\x03 \x01(\x04\x12 \n\x18request_received_unix_ns\x18\x04 \x01(\x04\x12\x34\n\x06timing\x18\x05 \x01(\x0b\x32$.reconfig_net.ocs.v1.OperationTiming\"K\n\x15\x41\x63quireControlRequest\x12\x11\n\tclient_id\x18\x01 \x01(\t\x12\x1f\n\x17requested_lease_seconds\x18\x02 \x01(\r\"K\n\x13RenewControlRequest\x12\x13\n\x0blease_token\x18\x01 \x01(\t\x12\x1f\n\x17requested_lease_seconds\x18\x02 \x01(\r\",\n\x15ReleaseControlRequest\x12\x13\n\x0blease_token\x18\x01 \x01(\t\"c\n\x0c\x43ontrolLease\x12\x13\n\x0blease_token\x18\x01 \x01(\t\x12\x13\n\x0blease_epoch\x18\x02 \x01(\x04\x12\x17\n\x0f\x65xpires_unix_ns\x18\x03 \x01(\x04\x12\x10\n\x08revision\x18\x04 \x01(\x04\"q\n\x0c\x43ontrolState\x12\x0e\n\x06\x61\x63tive\x18\x01 \x01(\x08\x12\x11\n\tclient_id\x18\x02 \x01(\t\x12\x13\n\x0blease_epoch\x18\x03 \x01(\x04\x12\x17\n\x0f\x65xpires_unix_ns\x18\x04 \x01(\x04\x12\x10\n\x08revision\x18\x05 \x01(\x04\"\x86\x01\n\x19RecoverDeviceStateRequest\x12/\n\x04mode\x18\x01 \x01(\x0e\x32!.reconfig_net.ocs.v1.RecoveryMode\x12\x1d\n\x15has_expected_revision\x18\x02 \x01(\x08\x12\x19\n\x11\x65xpected_revision\x18\x03 \x01(\x04*:\n\x04Mode\x12\x14\n\x10MODE_UNSPECIFIED\x10\x00\x12\x0c\n\x08MODE_OCS\x10\x01\x12\x0e\n\nMODE_DEBUG\x10\x02*\x80\x01\n\rRuntimeStatus\x12\x1e\n\x1aRUNTIME_STATUS_UNSPECIFIED\x10\x00\x12\x18\n\x14RUNTIME_STATUS_READY\x10\x01\x12\x1b\n\x17RUNTIME_STATUS_UPDATING\x10\x02\x12\x18\n\x14RUNTIME_STATUS_ERROR\x10\x03*r\n\x11\x45xecutionStrategy\x12\"\n\x1e\x45XECUTION_STRATEGY_UNSPECIFIED\x10\x00\x12\x1b\n\x17\x45XECUTION_STRATEGY_FULL\x10\x01\x12\x1c\n\x18\x45XECUTION_STRATEGY_DELTA\x10\x02*\\\n\tTransport\x12\x19\n\x15TRANSPORT_UNSPECIFIED\x10\x00\x12\x18\n\x14TRANSPORT_SEQUENTIAL\x10\x01\x12\x1a\n\x16TRANSPORT_NATIVE_BATCH\x10\x02*P\n\x0cRecoveryMode\x12\x1d\n\x19RECOVERY_MODE_UNSPECIFIED\x10\x00\x12!\n\x1dRECOVERY_MODE_REAPPLY_DESIRED\x10\x01\x32\xc9\x06\n\rOcsOperations\x12_\n\x0e\x41\x63quireControl\x12*.reconfig_net.ocs.v1.AcquireControlRequest\x1a!.reconfig_net.ocs.v1.ControlLease\x12[\n\x0cRenewControl\x12(.reconfig_net.ocs.v1.RenewControlRequest\x1a!.reconfig_net.ocs.v1.ControlLease\x12_\n\x0eReleaseControl\x12*.reconfig_net.ocs.v1.ReleaseControlRequest\x1a!.reconfig_net.ocs.v1.ControlState\x12P\n\x0fGetControlState\x12\x1a.reconfig_net.ocs.v1.Empty\x1a!.reconfig_net.ocs.v1.ControlState\x12Q\n\nGetRuntime\x12\x1a.reconfig_net.ocs.v1.Empty\x1a\'.reconfig_net.ocs.v1.GetRuntimeResponse\x12Y\n\x0eGetPermutation\x12\x1a.reconfig_net.ocs.v1.Empty\x1a+.reconfig_net.ocs.v1.GetPermutationResponse\x12Y\n\nApplyBatch\x12&.reconfig_net.ocs.v1.ApplyBatchRequest\x1a#.reconfig_net.ocs.v1.OperationReply\x12S\n\x07SetMode\x12#.reconfig_net.ocs.v1.SetModeRequest\x1a#.reconfig_net.ocs.v1.OperationReply\x12i\n\x12RecoverDeviceState\x12..reconfig_net.ocs.v1.RecoverDeviceStateRequest\x1a#.reconfig_net.ocs.v1.OperationReplyB?Z=github.com/ZER0-Nu1L/ReconfigNet-Emu/agent/go/gen/ocsv1;ocsv1b\x06proto3'
 )
 
 _MODE = _descriptor.EnumDescriptor(
@@ -48,8 +48,8 @@ _MODE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3342,
-  serialized_end=3400,
+  serialized_start=3522,
+  serialized_end=3580,
 )
 _sym_db.RegisterEnumDescriptor(_MODE)
 
@@ -84,8 +84,8 @@ _RUNTIMESTATUS = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3403,
-  serialized_end=3531,
+  serialized_start=3583,
+  serialized_end=3711,
 )
 _sym_db.RegisterEnumDescriptor(_RUNTIMESTATUS)
 
@@ -115,8 +115,8 @@ _EXECUTIONSTRATEGY = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3533,
-  serialized_end=3647,
+  serialized_start=3713,
+  serialized_end=3827,
 )
 _sym_db.RegisterEnumDescriptor(_EXECUTIONSTRATEGY)
 
@@ -146,8 +146,8 @@ _TRANSPORT = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3649,
-  serialized_end=3741,
+  serialized_start=3829,
+  serialized_end=3921,
 )
 _sym_db.RegisterEnumDescriptor(_TRANSPORT)
 
@@ -172,8 +172,8 @@ _RECOVERYMODE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3743,
-  serialized_end=3823,
+  serialized_start=3923,
+  serialized_end=4003,
 )
 _sym_db.RegisterEnumDescriptor(_RECOVERYMODE)
 
@@ -609,6 +609,41 @@ _OPERATIONTIMING = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='requested_gap_ns', full_name='reconfig_net.ocs.v1.OperationTiming.requested_gap_ns', index=26,
+      number=27, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='actual_gap_ns', full_name='reconfig_net.ocs.v1.OperationTiming.actual_gap_ns', index=27,
+      number=28, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='delete_commit_ns', full_name='reconfig_net.ocs.v1.OperationTiming.delete_commit_ns', index=28,
+      number=29, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='install_commit_ns', full_name='reconfig_net.ocs.v1.OperationTiming.install_commit_ns', index=29,
+      number=30, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='programming_total_ns', full_name='reconfig_net.ocs.v1.OperationTiming.programming_total_ns', index=30,
+      number=31, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -622,7 +657,7 @@ _OPERATIONTIMING = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=460,
-  serialized_end=1157,
+  serialized_end=1289,
 )
 
 
@@ -709,8 +744,8 @@ _DEVICESTATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1160,
-  serialized_end=1410,
+  serialized_start=1292,
+  serialized_end=1542,
 )
 
 
@@ -804,8 +839,8 @@ _RUNTIMESTATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1413,
-  serialized_end=1807,
+  serialized_start=1545,
+  serialized_end=1939,
 )
 
 
@@ -843,8 +878,8 @@ _GETRUNTIMERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1810,
-  serialized_end=1939,
+  serialized_start=1942,
+  serialized_end=2071,
 )
 
 
@@ -882,8 +917,8 @@ _GETPERMUTATIONRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1942,
-  serialized_end=2071,
+  serialized_start=2074,
+  serialized_end=2203,
 )
 
 
@@ -944,6 +979,13 @@ _APPLYBATCHREQUEST = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='guard_delay_ns', full_name='reconfig_net.ocs.v1.ApplyBatchRequest.guard_delay_ns', index=7,
+      number=8, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -961,8 +1003,8 @@ _APPLYBATCHREQUEST = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=2074,
-  serialized_end=2407,
+  serialized_start=2206,
+  serialized_end=2563,
 )
 
 
@@ -1009,6 +1051,13 @@ _SETMODEREQUEST = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='guard_delay_ns', full_name='reconfig_net.ocs.v1.SetModeRequest.guard_delay_ns', index=5,
+      number=6, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -1021,8 +1070,8 @@ _SETMODEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2410,
-  serialized_end=2594,
+  serialized_start=2566,
+  serialized_end=2774,
 )
 
 
@@ -1081,8 +1130,8 @@ _OPERATIONREPLY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2597,
-  serialized_end=2787,
+  serialized_start=2777,
+  serialized_end=2967,
 )
 
 
@@ -1120,8 +1169,8 @@ _ACQUIRECONTROLREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2789,
-  serialized_end=2864,
+  serialized_start=2969,
+  serialized_end=3044,
 )
 
 
@@ -1159,8 +1208,8 @@ _RENEWCONTROLREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2866,
-  serialized_end=2941,
+  serialized_start=3046,
+  serialized_end=3121,
 )
 
 
@@ -1191,8 +1240,8 @@ _RELEASECONTROLREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2943,
-  serialized_end=2987,
+  serialized_start=3123,
+  serialized_end=3167,
 )
 
 
@@ -1244,8 +1293,8 @@ _CONTROLLEASE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2989,
-  serialized_end=3088,
+  serialized_start=3169,
+  serialized_end=3268,
 )
 
 
@@ -1304,8 +1353,8 @@ _CONTROLSTATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3090,
-  serialized_end=3203,
+  serialized_start=3270,
+  serialized_end=3383,
 )
 
 
@@ -1350,8 +1399,8 @@ _RECOVERDEVICESTATEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3206,
-  serialized_end=3340,
+  serialized_start=3386,
+  serialized_end=3520,
 )
 
 _CONNECTIONSET.fields_by_name['connections'].message_type = _CONNECTION
@@ -1548,8 +1597,8 @@ _OCSOPERATIONS = _descriptor.ServiceDescriptor(
   index=0,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=3826,
-  serialized_end=4667,
+  serialized_start=4006,
+  serialized_end=4847,
   methods=[
   _descriptor.MethodDescriptor(
     name='AcquireControl',

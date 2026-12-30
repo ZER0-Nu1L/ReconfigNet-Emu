@@ -114,7 +114,7 @@ class P4AppBackend:
             return self._native_write(operation, ordered)
         if transport != 'SEQUENTIAL':
             raise UnsupportedError(
-                f'Unsupported backend transport {transport}')
+                'Unsupported backend transport {}'.format(transport))
         for pair in ordered:
             if operation == 'delete':
                 self._delete_pair(pair)
@@ -167,7 +167,7 @@ class P4AppBackend:
         restored = self.read_pairs()
         if restored != previous_pairs:
             raise RuntimeError(
-                f'Rollback readback mismatch: expected {sorted(previous_pairs)}, got {sorted(restored)}')
+                'Rollback readback mismatch: expected {}, got {}'.format(sorted(previous_pairs), sorted(restored)))
 
     def apply(self, previous_pairs, target_pairs, strategy='FULL',
               delay_us=0, transport='SEQUENTIAL'):
@@ -177,7 +177,7 @@ class P4AppBackend:
             raise ValidationError('strategy must be FULL or DELTA')
         if transport not in self.capabilities()['transports']:
             raise UnsupportedError(
-                f'Transport {transport} is not supported by this backend')
+                'Transport {} is not supported by this backend'.format(transport))
 
         previous_pairs = set(previous_pairs)
         target_pairs = set(target_pairs)
@@ -225,7 +225,7 @@ class P4AppBackend:
             readback_finished_ns = monotonic_ns()
             if observed != target_pairs:
                 raise RuntimeError(
-                    f'Readback mismatch: expected {sorted(target_pairs)}, got {sorted(observed)}')
+                    'Readback mismatch: expected {}, got {}'.format(sorted(target_pairs), sorted(observed)))
         except Exception as update_error:
             rollback_started_ns = monotonic_ns()
             try:
