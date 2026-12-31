@@ -190,7 +190,7 @@ The two control paths have comparable responsibilities: an application submits a
 
 _Figure 7: Both sides receive the same type of port connection target. A physical OCS changes optical paths; ReconfigNet-Emu changes forwarding permissions between port pairs to emulate logical disconnection and connection._
 
-The emulation covers logical connectivity: electrical links stay up, and P4 parses and processes packets. Optical power settling, bit error rate (BER), physical-layer link training, and NIC recovery still require real optical devices. The following measurements were taken on a physical Intel Tofino-1, within the [project's stated boundaries](https://github.com/ZER0-Nu1L/ReconfigNet-Emu/blob/main/docs/ocs-simulation-principles-and-boundaries-zh.md).
+The emulation covers logical connectivity: electrical links stay up, and P4 parses and processes packets. Optical power settling, bit error rate (BER), physical-layer link training, and NIC recovery still require real optical devices. The following measurements were taken on a physical Intel Tofino-1, within the [project's stated boundaries](https://github.com/ZER0-Nu1L/ReconfigNet-Emu/blob/main/docs/ocs-simulation-principles-and-boundaries.md).
 
 ## Experimental Observations: How Does Reshaping the Control Path Reduce Waiting?
 

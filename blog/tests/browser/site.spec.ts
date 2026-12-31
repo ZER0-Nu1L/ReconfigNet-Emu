@@ -71,6 +71,8 @@ test('pages have working local assets, language pairs and no horizontal page ove
         }
       }
       expect(await page.locator('.brand img').evaluateAll(images => images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+      await expect(page.locator('.site-header .brand')).toContainText('ReconfigNet-Emu');
+      await expect(page.locator('.site-header .brand')).not.toContainText('-Sim');
     }
   }
 });
